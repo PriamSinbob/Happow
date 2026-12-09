@@ -17,7 +17,7 @@ Everything not built yet, one line each: what, and why or what it waits for. Lau
 - **RSS feeds:** left out; items carry publishing dates, not event times.
 - **Nationwide results beyond Ticketmaster:** wait for more regions.
 - **The other cities' own sources:** the nine regions added on 14 Nov have Ticketmaster, eBilet, Biletyna, OSM and the website check, plus one or two venue or portal calendars each, run once by hand on 14 Nov (no schedule) before their terms are read (`beforeLaunch` lists them). Still missing: city portals and libraries that refused this checker or start from a dated URL (karnet.krakowculture.pl, kultura.lublin.eu, miastoogrodow.eu, kulturapoznan.pl), and anything for Poznań beyond the website check.
-- **The rest of Poland:** places outside the ten regions. OSM would come in chunks (one Overpass query per area, one at a time, under its usage policy), but places and events belong to a region, so it needs either more regions or a country-wide one with a coarse map.
+- **The rest of Poland:** now a requirement ("local everywhere", PURPOSE.md; PLAN.md step 13): places outside the ten regions. OSM would come in chunks (one Overpass query per area, one at a time, under its usage policy), but places and events belong to a region, so it needs either more regions or a country-wide one with a coarse map.
 - **Places per area read capped at 1,000 rows:** Supabase's PostgREST answers at most 1,000 rows (its `max-rows`), below `places.maxPerArea` (3,000); the city centre's 5 km read already returns 982. Raise `max-rows` or page the read before more places are added.
 - **Place from a photo, next steps:** HEIC photos from iPhones' galleries do not decode in every browser (the shrink fails and says so); the place log by device has no moderator view yet; the marks rely on the model's boxes, which can be off on busy photos.
 - **Photo upload on submissions:** needs storage and image moderation; the poster photo is read for autofill and discarded.
@@ -38,6 +38,9 @@ Everything not built yet, one line each: what, and why or what it waits for. Lau
 - **An inbox of past updates:** an unseen update is announced once over the map and marked on pins and rows; there is no list of earlier ones outside the event's card.
 - **"New since last open" bloom** on pins: moved to the native app.
 - **First-launch nudge on the reach rail.**
+- **Automatic check-in:** "I'm here" is a tap today; later, with location permission, two fixes at the place about 15 minutes apart could confirm the person stayed (compared on the phone, only the result sent).
+- **A "see more of" questionnaire** in settings: an option from PURPOSE.md; it may highlight, never reorder or hide.
+- **Mystery walk:** parked by the owner until the end.
 - **Pin collision thinning:** skipped; zoom clustering keeps pins apart for now.
 - **Veil and night colours on the raster fallback map:** it stays light at night and shows the dashed reach circle instead.
 - **Keyboard focus for pins and edge dots:** keyboard and screen-reader users go through the list today.
@@ -71,6 +74,7 @@ Everything not built yet, one line each: what, and why or what it waits for. Lau
 
 - **Paid organiser tier:** everything is free; `organiser.infoPosts` and `organiser.publish` can move to premium by config. Schedule changes and safety notices stay free.
 - **Email claim codes and invitations:** wait for the email sender.
+- **A group's shared address:** replies to an event's or group's own address add the sender to the list, each with consent; needs the domain and receiving email (LAUNCH.md §1). Until then, a join link does it (PLAN.md step 3).
 - **Cancel one date of a series** by its adder.
 
 ## Native app
