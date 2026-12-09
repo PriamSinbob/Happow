@@ -1,4 +1,4 @@
-import { distanceM, isInBbox, type HappowConfig } from '@happow/core';
+import { distanceM, regionAt, type HappowConfig } from '@happow/core';
 import { z } from 'zod';
 import { ApiError, body, json, latLng, type Limit, type Need } from './http.js';
 
@@ -30,8 +30,7 @@ export function routingRoutes({
     const { salt } = need();
     if (!routingKey) throw new ApiError(503, 'not_configured');
     const { from, to } = await body(req, z.object({ from: latLng, to: latLng }));
-    if (!config.regions.some((r) => isInBbox(to, r.bbox)))
-      throw new ApiError(400, 'outside_region');
+    if (!regionAt(config, to)) throw new ApiError(400, 'outside_region');
     if (distanceM(from, to) > navigation.maxRouteKm * 1000)
       throw new ApiError(400, 'invalid_input', 'too far');
     await limit('route', await clientHash(req, salt), 3600, navigation.routesPerHourPerClient);

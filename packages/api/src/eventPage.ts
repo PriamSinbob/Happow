@@ -1,7 +1,7 @@
 import {
   getRegion,
-  isInBbox,
   loadConfig,
+  regionAt,
   type Category,
   type HappowConfig,
   type LatLng,
@@ -72,11 +72,8 @@ export function eventIdFromPath(pathname: string): string | null {
 }
 
 /** The region an event is in (by its point), else the default region. */
-function regionAt(config: HappowConfig, lat: number, lng: number): Region {
-  return (
-    config.regions.find((r) => isInBbox({ lat, lng }, r.bbox)) ??
-    config.regions.find((r) => r.id === config.app.defaultRegion)!
-  );
+function regionOf(config: HappowConfig, lat: number, lng: number): Region {
+  return regionAt(config, { lat, lng }) ?? getRegion(config);
 }
 
 /** "sob., 31 paź, 19:00–21:30" in the event's language and time zone; the end only on the same day. */
@@ -167,7 +164,7 @@ export function createEventPage(env: ApiEnv, deps: Pick<ApiDeps, 'fetch' | 'conf
     // event_by_id reads events_public, which leaves out hidden and stale events.
     const [row] = await db.rpc<EventRow[]>('event_by_id', { event_id: id });
     if (!row) return null;
-    const region = regionAt(config, row.lat, row.lng);
+    const region = regionOf(config, row.lat, row.lng);
     const lang = config.app.languages.includes(region.locale) ? region.locale : fallback;
     const category = config.categories.find((c) => row.category_ids.includes(c.id));
     const labels = category?.labels as Record<string, string> | undefined;

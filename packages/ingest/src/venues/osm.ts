@@ -17,13 +17,25 @@ export interface OsmVenue {
 
 type VenueConfig = HappowConfig['app']['venues'];
 
-/** One query for every configured tag, nodes, ways and relations, with way/relation centres. */
-export function venueQuery(tags: VenueConfig['osmTags'], bbox: Parameters<typeof overpassBbox>[0]) {
+/**
+ * One query for every configured tag, nodes, ways and relations, with way/relation centres.
+ * `countryCode` also keeps it inside that country's border (a bbox tile on the border reaches
+ * into the neighbours).
+ */
+export function venueQuery(
+  tags: VenueConfig['osmTags'],
+  bbox: Parameters<typeof overpassBbox>[0],
+  opts: { timeoutSec?: number; countryCode?: string } = {},
+) {
   const box = overpassBbox(bbox);
+  const area = opts.countryCode ? '(area.c)' : '';
   const parts = Object.entries(tags).map(
-    ([key, values]) => `nwr["${key}"~"^(${values.join('|')})$"]["name"]${box};`,
+    ([key, values]) => `nwr["${key}"~"^(${values.join('|')})$"]["name"]${area}${box};`,
   );
-  return `[out:json][timeout:120];(${parts.join('')});out center tags;`;
+  const country = opts.countryCode
+    ? `area["ISO3166-1"="${opts.countryCode}"]["admin_level"="2"]->.c;`
+    : '';
+  return `[out:json][timeout:${opts.timeoutSec ?? 120}];${country}(${parts.join('')});out center tags;`;
 }
 
 /** "example.org" or "http://example.org/x" → an https-able absolute URL; null if it is not one. */

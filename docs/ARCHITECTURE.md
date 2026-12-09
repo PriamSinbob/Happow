@@ -6,6 +6,8 @@ Four Mermaid charts of the whole app. GitHub renders them; keep them in step wit
 
 Where everything runs and how data moves: config drives the Worker cron, the GitHub ingest job and the API; Supabase sits in the middle. Every client reads and writes through `/api` ([API.md](API.md)) and signs in with Supabase Auth; only the Worker and the ingest job touch the database.
 
+Regions are the ten cities plus one country-wide fallback region (`fallback: true` in `config/regions.json`, with a coarse `outline`) that holds every point no city does: events and places outside the cities belong to it, and the clients use it there as the same local app. Its places come from OSM in bbox tiles (`osm-places-country`, adapter `osm-places-tiles`), a few tiles a run, off until the owner turns it on.
+
 ```mermaid
 flowchart TB
   CFG[["config/*.json<br/>sources · regions · categories<br/>plans · map · seasons · theme"]]

@@ -16,7 +16,7 @@ import {
   sourcesConfigSchema,
   themeConfigSchema,
 } from './schemas.js';
-import { distanceM, isInBbox } from './geo.js';
+import { distanceM, isInBbox, isInOutline } from './geo.js';
 import { checkPlans } from './plans.js';
 import type {
   AppConfig,
@@ -134,6 +134,8 @@ export function loadConfig(): HappowConfig {
     for (const s of r.enabledSources)
       if (!sources.some((src) => src.id === s))
         errors.push(`region "${r.id}" enables unknown source "${s}"`);
+    if (r.outline?.some(([lng, lat]) => !isInBbox({ lat, lng }, r.bbox)))
+      errors.push(`region "${r.id}" has an outline corner outside its bbox`);
     try {
       new Intl.DateTimeFormat('en', { timeZone: r.timezone });
     } catch {
@@ -149,14 +151,44 @@ export function loadConfig(): HappowConfig {
   return { app, categories, regions, map, sources, theme, plans, seasons };
 }
 
+/** Whether a point is in a region: inside its bbox and, where it has one, its outline. */
+export function isInRegion(p: LatLng, r: Pick<Region, 'bbox' | 'outline'>): boolean {
+  return isInBbox(p, r.bbox) && (!r.outline || isInOutline(p, r.outline));
+}
+
 /**
- * The region a point is in: the one whose bbox holds it, the nearest centre first where two
- * overlap; null outside every region. Clients pick their region with this from `GET /api/config`.
+ * The region a point is in: the one that holds it, the nearest centre first where two overlap. A
+ * fallback region (the whole country) counts only where no other region holds the point; null
+ * outside every region. Clients pick their region with this from `GET /api/config`.
  */
 export function regionAt(config: Pick<HappowConfig, 'regions'>, p: LatLng): Region | null {
-  const inside = config.regions.filter((r) => isInBbox(p, r.bbox));
-  if (inside.length < 2) return inside[0] ?? null;
-  return inside.reduce((a, b) => (distanceM(p, b.center) < distanceM(p, a.center) ? b : a));
+  const inside = config.regions.filter((r) => isInRegion(p, r));
+  const specific = inside.filter((r) => !r.fallback);
+  const pool = specific.length ? specific : inside;
+  if (pool.length < 2) return pool[0] ?? null;
+  return pool.reduce((a, b) => (distanceM(p, b.center) < distanceM(p, a.center) ? b : a));
+}
+
+/**
+ * The region something at `p` is stored in: the region the client asked for when it holds the
+ * point (and is not a fallback), else the region the point is in; null outside every region.
+ */
+export function regionForPoint(
+  config: Pick<HappowConfig, 'regions'>,
+  p: LatLng,
+  askedId?: string,
+): Region | null {
+  const asked = askedId ? config.regions.find((r) => r.id === askedId) : undefined;
+  if (asked && !asked.fallback && isInRegion(p, asked)) return asked;
+  return regionAt(config, p);
+}
+
+/**
+ * The town an address without one is looked up in: the region's first locality or its name. Null
+ * for a fallback region, whose name is a country, not a town.
+ */
+export function regionCity(r: Region): string | null {
+  return r.fallback ? null : (r.localities?.[0] ?? r.name[r.locale]);
 }
 
 export function getRegion(config: HappowConfig, id?: string): Region {

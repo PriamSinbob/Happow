@@ -153,6 +153,16 @@ export class EventStore {
     return rows[0]?.started_at ?? null;
   }
 
+  /** Stats of the latest successful run (where a job that works in parts left off), or null. */
+  async lastStats(sourceId: string, regionId: string): Promise<Record<string, unknown> | null> {
+    const { rows } = await this.db.query<{ stats: Record<string, unknown> }>(
+      `select stats from source_runs where source_id = $1 and region_id = $2 and status = 'ok'
+       order by started_at desc limit 1`,
+      [sourceId, regionId],
+    );
+    return rows[0]?.stats ?? null;
+  }
+
   async startRun(sourceId: string, regionId: string): Promise<number> {
     const { rows } = await this.db.query<{ id: string }>(
       `insert into source_runs (source_id, region_id, status) values ($1, $2, 'running') returning id`,

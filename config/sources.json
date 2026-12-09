@@ -740,6 +740,25 @@
       "termsNotes": "Places to go to while they are open (restaurants, cafés, pubs, bars, clubs, cinemas, theatres, galleries, museums, markets) with their opening hours, from OpenStreetMap through Overpass, once every 30 days (one query per region): the starting set, which users then correct and add to. ODbL: attribution in About. Writes places, never events."
     },
     {
+      "id": "osm-places-country",
+      "name": "OpenStreetMap places",
+      "adapter": "osm-places-tiles",
+      "regionIds": ["poland"],
+      "schedule": "24h",
+      "rateLimit": null,
+      "trustLevel": "crawled",
+      "enabled": false,
+      "termsNotes": "The osm-places set for the whole country outside the ten regions, from OpenStreetMap through Overpass in bbox tiles (options.tileDeg degrees), kept inside the country's border: at most options.maxTilesPerRun tiles a run, one at a time, options.pauseMs between them, a busy server (429, timeout) asked again after options.backoffMs (doubling, options.retries times). Each run starts where the last stopped, so the country is covered over several runs and then again. Well inside Overpass's usage policy (10,000 queries and 1 GB a day). ODbL: attribution in About. Writes places, never events. Off until the owner turns it on.",
+      "options": {
+        "tileDeg": 0.5,
+        "maxTilesPerRun": 30,
+        "pauseMs": 20000,
+        "retries": 3,
+        "backoffMs": 60000,
+        "timeoutSec": 90
+      }
+    },
+    {
       "id": "venue-probe",
       "name": "Venue website check",
       "adapter": "venue-probe",
@@ -888,7 +907,8 @@
         "szczecin",
         "bydgoszcz",
         "lublin",
-        "katowice"
+        "katowice",
+        "poland"
       ],
       "schedule": "12h",
       "rateLimit": "12/m",
@@ -913,7 +933,8 @@
         "szczecin",
         "bydgoszcz",
         "lublin",
-        "katowice"
+        "katowice",
+        "poland"
       ],
       "schedule": null,
       "rateLimit": null,

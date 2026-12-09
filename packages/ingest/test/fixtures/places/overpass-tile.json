@@ -1,0 +1,241 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-09T23:32:46Z",
+    "timestamp_areas_base": "2026-12-09T16:32:34Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+    {
+      "type": "node",
+      "id": 2009141201,
+      "lat": 50.4426049,
+      "lon": 16.2421667,
+      "tags": {
+        "amenity": "cafe",
+        "check_date": "2024-08-27",
+        "indoor_seating": "yes",
+        "name": "Cukiernia \"Asia-Basia\"",
+        "outdoor_seating": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3658566108,
+      "lat": 50.4426066,
+      "lon": 16.2429391,
+      "tags": {
+        "addr:city": "Kudowa-Zdrój",
+        "addr:housenumber": "42",
+        "addr:postcode": "57-350",
+        "addr:street": "Zdrojowa",
+        "amenity": "restaurant",
+        "name": "RestaurANKA - Bar Ania",
+        "opening_hours": "Mo-Su 0900-19:00",
+        "website": "https://www.restauranka.pl/"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4614840554,
+      "lat": 50.4424448,
+      "lon": 16.251762,
+      "tags": {
+        "addr:city": "Kudowa-Zdrój",
+        "addr:housenumber": "6",
+        "addr:postcode": "57-350",
+        "addr:street": "Generała Władysława Sikorskiego",
+        "amenity": "restaurant",
+        "capacity": "60",
+        "cuisine": "american;pizza;barbecue",
+        "description": "Nieszablonowe menu składające się z najlepszych jakościowo produktów. Elementy kuchni regionalnej i włoskiej. Wybór lokalnych piw żywych oraz win. Okazjonalne koncerty na żywo.",
+        "name": "Restauracja Wypoczęty Wół",
+        "opening_hours": "14-22:00",
+        "outdoor_seating": "yes",
+        "smoking": "outside",
+        "takeaway": "no",
+        "website": "https://www.scaliano.com.pl/",
+        "wheelchair": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4691021183,
+      "lat": 50.4422772,
+      "lon": 16.2453412,
+      "tags": {
+        "addr:housenumber": "2",
+        "addr:street": "Stanisława Moniuszki",
+        "air_conditioning": "yes",
+        "amenity": "cafe",
+        "check_date": "2026-01-26",
+        "check_date:opening_hours": "2026-01-26",
+        "check_date:smoking": "2026-01-26",
+        "description": "Cukiernia, lodziarnia",
+        "indoor_seating": "yes",
+        "name": "Caffe Gieraccy",
+        "opening_hours": "Mo-Su,PH 10:00-21:00",
+        "outdoor_seating": "yes",
+        "smoking": "no"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4691025671,
+      "lat": 50.4420415,
+      "lon": 16.2441452,
+      "tags": {
+        "access": "customers",
+        "addr:housenumber": "46b",
+        "addr:street": "Zdrojowa",
+        "door": "hinged",
+        "entrance": "yes",
+        "fee": "yes",
+        "name": "Muzeum zabawek",
+        "opening_hours": "Mo-Su 10:00-18:00",
+        "tourism": "museum",
+        "website": "https://www.muzeum-zabawek.pl/",
+        "wheelchair": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5817501582,
+      "lat": 50.4485298,
+      "lon": 16.2361635,
+      "tags": {
+        "amenity": "restaurant",
+        "cuisine": "fish",
+        "indoor_seating": "yes",
+        "name": "Smażalnia Ryb",
+        "opening_hours": "Mo-Su 11:00-18:00",
+        "outdoor_seating": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6879632581,
+      "lat": 50.4466317,
+      "lon": 16.2556379,
+      "tags": {
+        "amenity": "restaurant",
+        "cuisine": "fish_and_chips",
+        "delivery": "no",
+        "internet_access": "no",
+        "name": "Smażalnia ryb \"U Andrzeja\"",
+        "opening_hours": "Mo-Su 10:00-19:00",
+        "outdoor_seating": "yes",
+        "payment:coins": "yes",
+        "payment:notes": "yes",
+        "takeaway": "no"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11115751686,
+      "lat": 50.446983,
+      "lon": 16.2678123,
+      "tags": {
+        "amenity": "restaurant",
+        "name": "Łowisko pstrąga \"U Jana\"",
+        "opening_hours": "Tu-Fr 11:00-19:00; Sa,Su 10:00-19:00"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11818898997,
+      "lat": 50.4064497,
+      "lon": 16.2925119,
+      "tags": {
+        "addr:city": "Lewin Kłodzki",
+        "addr:housenumber": "2",
+        "addr:postcode": "57-343",
+        "addr:street": "Fryderyka Chopina",
+        "museum": "person",
+        "name": "Izba pamięci Violetty Villas",
+        "tourism": "museum"
+      }
+    },
+    {
+      "type": "way",
+      "id": 53178422,
+      "center": {
+        "lat": 50.452538,
+        "lon": 16.2405208
+      },
+      "tags": {
+        "building": "yes",
+        "name": "Szlak Ginących Zawodów",
+        "source": "uhul:ortofoto",
+        "tourism": "museum"
+      }
+    },
+    {
+      "type": "way",
+      "id": 488013148,
+      "center": {
+        "lat": 50.4423239,
+        "lon": 16.2455992
+      },
+      "tags": {
+        "addr:city": "Kudowa-Zdrój",
+        "addr:housenumber": "1",
+        "addr:postcode": "57-350",
+        "addr:street": "Zdrojowa",
+        "amenity": "theatre",
+        "building": "yes",
+        "name": "Teatr Zdrojowy"
+      }
+    },
+    {
+      "type": "way",
+      "id": 721299918,
+      "center": {
+        "lat": 50.4534297,
+        "lon": 16.2394697
+      },
+      "tags": {
+        "landuse": "recreation_ground",
+        "name": "Skansen \"Szlak Ginących Zawodów\"",
+        "operator": "Urszula i Bogusław Gorczyńscy",
+        "tourism": "museum",
+        "website": "https://www.szlakginacychzawodow.com.pl/",
+        "wheelchair": "yes"
+      }
+    },
+    {
+      "type": "way",
+      "id": 1318130019,
+      "center": {
+        "lat": 50.4339851,
+        "lon": 16.2328752
+      },
+      "tags": {
+        "addr:city": "Kudowa-Zdrój",
+        "addr:city:simc": "0984120",
+        "addr:housenumber": "2A",
+        "addr:postcode": "57-350",
+        "addr:street": "Łąkowa",
+        "air_conditioning": "yes",
+        "amenity": "fast_food",
+        "brand": "McDonald's",
+        "brand:wikidata": "Q38076",
+        "building": "retail",
+        "building:levels": "1",
+        "cuisine": "burger",
+        "drive_through": "yes",
+        "indoor_seating": "yes",
+        "name": "McDonald's",
+        "opening_hours": "Mo-Su 06:00-00:00",
+        "outdoor_seating": "yes",
+        "roof:shape": "flat",
+        "smoking": "outside",
+        "source:addr": "gugik.gov.pl",
+        "takeaway": "yes",
+        "website": "https://mcdonalds.pl/restauracje/dolnoslaskie/kudowa-zdroj/kudowa-zdroj-ul-lakowa-2a",
+        "wheelchair": "yes"
+      }
+    }
+  ]
+}

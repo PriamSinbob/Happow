@@ -76,6 +76,7 @@ What gets built next, in order, from the owner's decisions in [PURPOSE.md](PURPO
 ### 13. The whole country
 
 - Places and events outside the ten regions (a country-wide region with a coarse map, or regions made from config), the places read past Supabase's 1,000-row cap, and OSM places in chunks under Overpass's usage policy (FUTURE.md → Data sources). Server and data work: it can run alongside phases 2 and 3.
+- Built: a country-wide fallback region (`poland` in `config/regions.json`: `fallback: true`, a coarse outline, `defaultZoom` 9) that `regionAt` picks only where no city region holds a point, so submissions, new places and the web app work anywhere in the country; `/api/places` read in pages past the 1,000-row cap (migration 60); OSM places for the fallback in bbox tiles under Overpass's usage policy (`osm-places-country`). Its schedule is off (`enabled: false`) until the owner turns it on.
 
 ## Alongside, for the owner
 

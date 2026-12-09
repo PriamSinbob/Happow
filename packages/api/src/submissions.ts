@@ -2,9 +2,8 @@ import {
   ageMinSchema,
   can,
   entrySchema,
-  getRegion,
-  isInBbox,
   quota,
+  regionForPoint,
   shiftWall,
   splitPerformers,
   usageMonth,
@@ -12,7 +11,6 @@ import {
   weeklyStarts,
   type Entitlements,
   type HappowConfig,
-  type Region,
 } from '@happow/core';
 import { checkPublicUrl, resolveInstant } from '@happow/extract';
 import { normalize } from '@happow/ingest/normalize';
@@ -123,7 +121,6 @@ export function submissionRoutes({
 }: SubmissionDeps) {
   const { submissions: limits } = config.app;
   const submissionsSource = config.sources.find((s) => s.adapter === 'user-submission');
-  const regionFor = (id?: string): Region => getRegion(config, id);
 
   /** POST /api/submissions → stored for moderation; shown at once as unverified if config says so. */
   async function submit(req: Request): Promise<Response> {
@@ -132,12 +129,14 @@ export function submissionRoutes({
     const user = await optionalUser(req);
     if (!user && limits.account === 'required') throw new ApiError(401, 'account_required');
     const input = await body(req, submissionSchema);
-    const region = regionFor(input.regionId);
     const e = input.event;
     const known = new Set(config.categories.map((c) => c.id));
     if (!e.categoryIds.every((c) => known.has(c)))
       throw new ApiError(400, 'invalid_input', 'category');
-    if (!isInBbox(e.point, region.bbox)) throw new ApiError(400, 'outside_region');
+    // The asked region when it holds the point, else the one that does (the country's fallback
+    // region outside the cities); outside every region is refused.
+    const region = regionForPoint(config, e.point, input.regionId);
+    if (!region) throw new ApiError(400, 'outside_region');
     // A weekly repeat is one event per date, each its own length after its start.
     const { recurring } = limits;
     if (input.repeat && !user) throw new ApiError(401, 'account_required');

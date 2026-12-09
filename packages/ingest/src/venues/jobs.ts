@@ -2,17 +2,19 @@ import {
   parseOpeningHours,
   placeKindTag,
   rateLimitIntervalMs,
+  regionAt,
   type HappowConfig,
   type Region,
   type Source,
 } from '@happow/core';
 import { HttpClient } from '../http.js';
-import { overpass } from '../overpass.js';
+import { overpass, OverpassError } from '../overpass.js';
 import { robotsGate } from '../robots.js';
 import type { Geocoder } from '@happow/extract';
 import type { EventStore } from '../store.js';
-import { linkVenues, parseOsmVenues, venueQuery } from './osm.js';
+import { linkVenues, parseOsmVenues, venueQuery, type OsmVenue } from './osm.js';
 import { probeSite } from './probe.js';
+import { bboxTiles, inTile, tileCoveredBy, tileTouchesOutline } from './tiles.js';
 
 /**
  * Scheduled jobs that keep venues and the website check up to date. They are sources
@@ -65,21 +67,13 @@ export const osmVenuesJob: VenueJob = async (ctx) => {
  */
 export const osmPlacesJob: VenueJob = async (ctx) => {
   const { osm, places: cfg } = ctx.config.app;
-  const tags: Record<string, string[]> = {};
-  for (const tag of cfg.kinds.flatMap((k) => [k.tag, ...k.alsoTags])) {
-    const [key, value] = tag.split('=') as [string, string];
-    (tags[key] ??= []).push(value);
-  }
+  const tags = placeTags(cfg.kinds);
   const elements = await overpass(venueQuery(tags, ctx.region.bbox), {
     urls: osm.overpassUrls,
     userAgent: osm.userAgent,
     fetch: ctx.fetch,
   });
-  // A bar is stored as the pub it is read as.
-  const places = parseOsmVenues(elements, tags).map((p) => ({
-    ...p,
-    kind: placeKindTag(cfg.kinds, p.kind) ?? p.kind,
-  }));
+  const places = readPlaces(elements, tags, cfg.kinds);
   const stats: JobStats = {
     places: places.length,
     withHours: places.filter((p) => parseOpeningHours(p.openingHours)).length,
@@ -89,6 +83,114 @@ export const osmPlacesJob: VenueJob = async (ctx) => {
   stats.removed = removed;
   if (kept) ctx.log('  far fewer places than stored: nothing removed this run');
   return stats;
+};
+
+type PlaceKinds = HappowConfig['app']['places']['kinds'];
+
+/** `places.kinds` as Overpass tags: key → values. */
+function placeTags(kinds: PlaceKinds): Record<string, string[]> {
+  const tags: Record<string, string[]> = {};
+  for (const tag of kinds.flatMap((k) => [k.tag, ...k.alsoTags])) {
+    const [key, value] = tag.split('=') as [string, string];
+    (tags[key] ??= []).push(value);
+  }
+  return tags;
+}
+
+function readPlaces(
+  elements: Parameters<typeof parseOsmVenues>[0],
+  tags: Record<string, string[]>,
+  kinds: PlaceKinds,
+): OsmVenue[] {
+  // A bar is stored as the pub it is read as.
+  return parseOsmVenues(elements, tags).map((p) => ({
+    ...p,
+    kind: placeKindTag(kinds, p.kind) ?? p.kind,
+  }));
+}
+
+const num = (v: unknown, fallback: number) => (typeof v === 'number' && v >= 0 ? v : fallback);
+
+/**
+ * The same places for a region too big for one query (the whole country), in bbox tiles of
+ * `options.tileDeg`: at most `maxTilesPerRun` a run, one at a time with `pauseMs` between them,
+ * under Overpass's usage policy, each kept inside the region's country (`countryCode`). A busy
+ * server (429, timeout) is asked again after `backoffMs`, doubling, up to `retries` times. The
+ * next run starts where this one stopped (`nextTile` in the run's stats). Tiles wholly inside
+ * another region's bbox are skipped, and places another region holds are left to it.
+ */
+export const osmPlacesTilesJob: VenueJob = async (ctx) => {
+  const { osm, places: cfg } = ctx.config.app;
+  const o = ctx.source.options;
+  const tileDeg = num(o.tileDeg, 0.5) || 0.5;
+  const maxTiles = Math.max(1, Math.floor(num(o.maxTilesPerRun, 1)));
+  const pauseMs = num(o.pauseMs, 10_000);
+  const retries = Math.floor(num(o.retries, 2));
+  const backoffMs = num(o.backoffMs, 60_000);
+  const timeoutSec = num(o.timeoutSec, 90);
+  const sleep = ctx.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+
+  const others = ctx.config.regions.filter((r) => r.id !== ctx.region.id).map((r) => r.bbox);
+  const tiles = bboxTiles(ctx.region.bbox, tileDeg).filter(
+    (t) => tileTouchesOutline(t, ctx.region) && !tileCoveredBy(t, others),
+  );
+  if (!tiles.length) return { tiles: 0, tilesTotal: 0 };
+  const last = ctx.store ? await ctx.store.lastStats(ctx.source.id, ctx.region.id) : null;
+  const start = Number.isInteger(last?.nextTile) ? (last!.nextTile as number) % tiles.length : 0;
+  const tags = placeTags(cfg.kinds);
+  const stats = {
+    tiles: 0,
+    tilesTotal: tiles.length,
+    places: 0,
+    withHours: 0,
+    removed: 0,
+    kept: 0,
+  };
+  let next = start;
+  let stopped: string | null = null;
+
+  for (let i = 0; i < Math.min(maxTiles, tiles.length); i++) {
+    const tile = tiles[next]!;
+    if (i > 0) await sleep(pauseMs);
+    const query = venueQuery(tags, tile, { timeoutSec, countryCode: ctx.region.countryCode });
+    let elements: Parameters<typeof parseOsmVenues>[0] | null = null;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        elements = await overpass(query, {
+          urls: osm.overpassUrls,
+          userAgent: osm.userAgent,
+          fetch: ctx.fetch,
+          timeoutMs: (timeoutSec + 30) * 1000,
+        });
+        break;
+      } catch (err) {
+        const busy = err instanceof OverpassError && err.retryable;
+        if (!busy || attempt >= retries) {
+          // Tiles done so far are kept; the next run starts again at this one.
+          if (!stats.tiles) throw err;
+          stopped = (err as Error).message;
+          break;
+        }
+        ctx.log(`  tile ${next}: Overpass busy, waiting`);
+        await sleep(backoffMs * 2 ** attempt);
+      }
+    }
+    if (!elements) break;
+    // One tile per place; places inside another region are that region's.
+    const places = readPlaces(elements, tags, cfg.kinds).filter(
+      (p) => inTile(p.point, tile) && regionAt(ctx.config, p.point)?.id === ctx.region.id,
+    );
+    stats.tiles++;
+    stats.places += places.length;
+    stats.withHours += places.filter((p) => parseOpeningHours(p.openingHours)).length;
+    if (ctx.store) {
+      const { removed, kept } = await ctx.store.venues().replacePlaces(ctx.region.id, places, tile);
+      stats.removed += removed;
+      if (kept) stats.kept++;
+    }
+    next = (next + 1) % tiles.length;
+  }
+  return { ...stats, nextTile: next, ...(stopped && { stopped }) };
 };
 
 /** Up to `probe.perRun` venue websites, never checked first, then the oldest checks. */
@@ -131,5 +233,6 @@ export const venueProbeJob: VenueJob = async (ctx) => {
 export const venueJobs: Record<string, VenueJob> = {
   'osm-venues': osmVenuesJob,
   'osm-places': osmPlacesJob,
+  'osm-places-tiles': osmPlacesTilesJob,
   'venue-probe': venueProbeJob,
 };

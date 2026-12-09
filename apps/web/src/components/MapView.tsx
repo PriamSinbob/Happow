@@ -81,6 +81,8 @@ interface Props {
   onCity: () => void;
   /** The reach is pinned to a point on the map ("plan from here"), not following the user. */
   pinned: boolean;
+  /** Keep the region's own `defaultZoom` (a country-wide region before a position is known). */
+  coarse?: boolean;
   /** Long-press on the map: plan from that spot. */
   onSetPoint: (point: LatLng) => void;
   /** The local atlas: lit cells, null until loaded (the veil then lights the reach only). */
@@ -556,6 +558,7 @@ export function MapView(props: Props) {
     (m.getSource(RADIUS_SOURCE) as GeoJSONSource | undefined)?.setData(
       radiusFeature(props.center, props.radiusM),
     );
+    if (props.coarse) return;
     const last = lastFit.current;
     const forced =
       !last ||
@@ -586,6 +589,7 @@ export function MapView(props: Props) {
     props.bottomInset,
     props.recenter,
     props.previewRadiusM,
+    props.coarse,
   ]);
 
   // A search result opened from the list: fly to it, keeping the zoom unless far out.

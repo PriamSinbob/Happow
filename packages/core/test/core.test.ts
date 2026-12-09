@@ -11,6 +11,8 @@ import {
   loadConfig,
   nearby,
   regionAt,
+  regionCity,
+  regionForPoint,
   resolveEnd,
 } from '../src/index.js';
 import { materializeSeed } from '../src/seed.js';
@@ -36,6 +38,19 @@ describe('config', () => {
     expect(regionAt(two, { lat: 50, lng: 16.6 })?.id).toBe('a');
     expect(regionAt(two, { lat: 50, lng: 17.4 })?.id).toBe('b');
     expect(regionAt(two, { lat: 52, lng: 21 })).toBeNull();
+  });
+
+  it('picks the fallback region only where no other region holds the point, inside its outline', () => {
+    const country = config.regions.find((r) => r.fallback)!;
+    const city = getRegion(config);
+    expect(regionAt(config, city.center)?.id).toBe(city.id);
+    expect(regionAt(config, country.center)?.id).toBe(country.id);
+    // Inside the country's bbox, outside its outline (a neighbour's city): no region.
+    expect(regionAt(config, { lat: 49.84, lng: 24.03 })).toBeNull();
+    // The asked region wins only when it holds the point and is not the fallback.
+    expect(regionForPoint(config, city.center, country.id)?.id).toBe(city.id);
+    expect(regionForPoint(config, country.center, city.id)?.id).toBe(country.id);
+    expect(regionCity(country)).toBeNull();
   });
 });
 

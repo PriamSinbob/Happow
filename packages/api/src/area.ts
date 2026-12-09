@@ -7,10 +7,11 @@ import {
   isAreaKey,
   isInBbox,
   monthStarts,
+  regionAt,
   type HappowConfig,
 } from '@happow/core';
 import { ApiError, cached } from './http.js';
-import type { Supabase } from './supabase.js';
+import { SupabaseError, type Supabase } from './supabase.js';
 
 /**
  * The public, cacheable reads the map is drawn from: events and open places around a grid point.
@@ -35,14 +36,16 @@ export function areaRoutes({ config, db, now }: AreaDeps) {
       lng: Number(u.searchParams.get('lng')),
       radiusM: Number(u.searchParams.get('r')),
     };
-    const region = config.regions.find((r) =>
-      isInBbox(key, {
-        west: r.bbox.west - refresh.areaGridDeg,
-        south: r.bbox.south - refresh.areaGridDeg,
-        east: r.bbox.east + refresh.areaGridDeg,
-        north: r.bbox.north + refresh.areaGridDeg,
-      }),
-    );
+    const region =
+      (Object.values(key).every(Number.isFinite) && regionAt(config, key)) ||
+      config.regions.find((r) =>
+        isInBbox(key, {
+          west: r.bbox.west - refresh.areaGridDeg,
+          south: r.bbox.south - refresh.areaGridDeg,
+          east: r.bbox.east + refresh.areaGridDeg,
+          north: r.bbox.north + refresh.areaGridDeg,
+        }),
+      );
     if (!Object.values(key).every(Number.isFinite) || !isAreaKey(key, refresh) || !region)
       throw new ApiError(400, 'invalid_input', 'area');
     return { u, key, region };
@@ -106,6 +109,34 @@ export function areaRoutes({ config, db, now }: AreaDeps) {
   }
 
   /**
+   * Every row of a places read, nearest first, up to `places.maxPerArea`: PostgREST answers at
+   * most 1,000 rows a request, so the read goes in pages of `places.pageSize` (`skip` rows in)
+   * until a short page. A database without paging yet (no `skip`) answers the first page only.
+   */
+  async function pagedPlaces(rpc: string, args: Record<string, unknown>): Promise<unknown[]> {
+    const { maxPerArea, pageSize } = config.app.places;
+    const rows: unknown[] = [];
+    for (;;) {
+      const want = Math.min(pageSize, maxPerArea - rows.length);
+      let page: unknown;
+      try {
+        page = await db!.rpc<unknown>(rpc, {
+          ...args,
+          max_places: want,
+          ...(rows.length && { skip: rows.length }),
+        });
+      } catch (err) {
+        if (rows.length && err instanceof SupabaseError && err.status === 404) break;
+        throw err;
+      }
+      if (!Array.isArray(page)) break;
+      rows.push(...page);
+      if (page.length < want || rows.length >= maxPerArea) break;
+    }
+    return rows;
+  }
+
+  /**
    * GET /api/places?lat&lng&r → the places with opening hours within r of a grid point, nearest
    * first (the same grid as /api/area), with people's corrections applied. The phone works out
    * "open now" itself, so the answer is public and cached for `places.cacheMinutes`. An empty
@@ -114,16 +145,15 @@ export function areaRoutes({ config, db, now }: AreaDeps) {
   async function places(req: Request): Promise<Response> {
     if (!db) throw new ApiError(503, 'not_configured');
     const { key } = areaKey(req);
-    const { maxPerArea, cacheMinutes } = config.app.places;
-    const rows = await db.rpc<unknown>('places_area', {
+    const { cacheMinutes } = config.app.places;
+    const rows = await pagedPlaces('places_area', {
       lat: key.lat,
       lng: key.lng,
       radius_m: key.radiusM + areaSlackM(key.lat, refresh),
-      max_places: maxPerArea,
       report_days: config.app.places.closed.days,
     });
     const body = JSON.stringify({ places: rows });
-    const some = Array.isArray(rows) && rows.length > 0;
+    const some = rows.length > 0;
     return cached(req, body, {
       'cache-control': some ? `public, max-age=${Math.round(cacheMinutes * 60)}` : 'no-store',
       // The service worker keeps only answers with this header.
@@ -138,12 +168,11 @@ export function areaRoutes({ config, db, now }: AreaDeps) {
   async function unknownPlaces(req: Request): Promise<Response> {
     if (!db) throw new ApiError(503, 'not_configured');
     const { key } = areaKey(req);
-    const { maxPerArea, cacheMinutes } = config.app.places;
-    const rows = await db.rpc<unknown>('places_unknown', {
+    const { cacheMinutes } = config.app.places;
+    const rows = await pagedPlaces('places_unknown', {
       lat: key.lat,
       lng: key.lng,
       radius_m: key.radiusM + areaSlackM(key.lat, refresh),
-      max_places: maxPerArea,
     });
     return cached(req, JSON.stringify({ places: rows }), {
       'cache-control': `public, max-age=${Math.round(cacheMinutes * 60)}`,
