@@ -6,8 +6,9 @@ export async function sha256(text: string): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+// Lowercase first: Ł has no NFKD decomposition, so only the lowercase ł can be folded to l.
 const norm = (s: string) =>
-  s.normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').toLowerCase().trim();
+  s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').trim();
 
 /**
  * Listings and posts often name other cities. Keep an item when it names no city, or a city
