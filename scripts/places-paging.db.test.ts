@@ -23,7 +23,8 @@ const place = (id: string, lat: number, lng: number, hours: string | null): OsmV
 describe.skipIf(!url || !local)('places in pages', () => {
   const db = new pg.Client({ connectionString: url });
   const store = () => new EventStore(db).venues();
-  const mine = (rows: { id: string }[]) => rows.filter((r) => r.id.startsWith(`node/${tag}q`));
+  const mine = <T extends { id: string }>(rows: T[]) =>
+    rows.filter((r) => r.id.startsWith(`node/${tag}q`));
 
   beforeAll(async () => {
     await db.connect();

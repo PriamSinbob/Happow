@@ -997,7 +997,7 @@ describe('adding and correcting places', () => {
     expect((await run('places', place, {}).res).status).toBe(401);
     for (const bad of [
       { kind: 'amenity=bank' },
-      { point: { lat: 52.2, lng: 21 } },
+      { point: { lat: 52.52, lng: 13.4 } }, // outside every region
       { openingHours: 'Mo-Fr sunrise-sunset' },
       { openingHours: 'Mo-Su off' },
       { website: 'http://127.0.0.1/' },
