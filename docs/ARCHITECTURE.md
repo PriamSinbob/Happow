@@ -198,3 +198,12 @@ flowchart TB
   ACC --> MODR["#/moderate (moderators)"]
   HOME --> ABOUT["#/about · coverage"]
 ```
+
+## Data added in PLAN.md phases 1–4
+
+What the build of [PLAN.md](PLAN.md) added to the database, step by step. Every table is reached only through service-role RPCs, like the rest.
+
+| Step           | Table or field                    | What                                                                                                  |
+| -------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 1 Free plan    | none                              | Early users are worked out from `auth.users.created_at` and `plans.earlyUsers`: nothing stored        |
+| 2 Where inside | `events.rules.inside` (jsonb key) | Floor, side, flat, note and floor count; the API lifts it to the row's `inside`, so no reader changed |

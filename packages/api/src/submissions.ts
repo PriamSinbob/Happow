@@ -3,6 +3,7 @@ import {
   can,
   entrySchema,
   getRegion,
+  insideSchema,
   isInBbox,
   quota,
   shiftWall,
@@ -12,6 +13,7 @@ import {
   weeklyStarts,
   type Entitlements,
   type HappowConfig,
+  type Inside,
   type Region,
 } from '@happow/core';
 import { checkPublicUrl, resolveInstant } from '@happow/extract';
@@ -81,6 +83,8 @@ const submissionSchema = z.object({
     entry: entrySchema.nullable().optional(),
     /** "Who's performing": names separated by commas or new lines. */
     performers: z.string().trim().max(1000).nullable().optional(),
+    /** Where inside the building; checked against config `inside` as well. */
+    inside: insideSchema.nullable().optional(),
   }),
   /** Only invitees see it; needs `private.create`, and it can't repeat. */
   private: z.boolean().optional(),
@@ -92,6 +96,41 @@ const submissionSchema = z.object({
     })
     .optional(),
 });
+
+/**
+ * "Where inside" as stored: within config `inside`, empty parts dropped; null when nothing is
+ * left. Throws 400 invalid_input naming the part that is out of bounds.
+ */
+export function cleanInside(
+  inside: Inside | null | undefined,
+  cfg: HappowConfig['app']['inside'],
+): Inside | null {
+  if (!inside) return null;
+  const out: Inside = {};
+  const { floor, floors, side, from } = inside;
+  if (floor != null) {
+    if (floor < cfg.minFloor || floor > cfg.maxFloor)
+      throw new ApiError(400, 'invalid_input', 'inside.floor');
+    out.floor = floor;
+  }
+  if (floors != null) {
+    if (floors > cfg.maxFloor + 1) throw new ApiError(400, 'invalid_input', 'inside.floors');
+    out.floors = floors;
+  }
+  if (side) out.side = side;
+  if (from) out.from = from;
+  const flat = inside.flat?.trim();
+  if (flat) {
+    if (flat.length > cfg.flatMaxChars) throw new ApiError(400, 'invalid_input', 'inside.flat');
+    out.flat = flat;
+  }
+  const note = inside.note?.trim();
+  if (note) {
+    if (note.length > cfg.noteMaxChars) throw new ApiError(400, 'invalid_input', 'inside.note');
+    out.note = note;
+  }
+  return Object.keys(out).length ? out : null;
+}
 
 const reportSchema = z.object({
   deviceId,
@@ -169,6 +208,7 @@ export function submissionRoutes({
       }
     }
 
+    const inside = cleanInside(e.inside, config.app.inside);
     const submitter = await deviceHash(salt, input.deviceId);
     // An account has a monthly quota (checked as the event is stored) and an hourly guard;
     // without one, the per-device and per-IP daily caps apply.
@@ -232,7 +272,8 @@ export function submissionRoutes({
           priceMin: e.isFree ? 0 : (e.priceMin ?? null),
           priceMax: e.isFree ? 0 : (e.priceMin ?? null),
           currency: e.isFree ? null : (e.currency ?? region.currency),
-          rules: {},
+          // "Where inside" rides in the rules jsonb; the API lifts it out (core `liftInside`).
+          rules: (inside ? { inside } : {}) as unknown as Record<string, string>,
           ageMin: e.ageMin ?? null,
           family: e.family ?? null,
           entry: e.entry ?? null,
@@ -259,7 +300,7 @@ export function submissionRoutes({
         // Each date keeps its own form, so "add again" copies the date it was opened from.
         p: {
           id,
-          form: { ...e, start: d.wall, end: d.endWall, url: e.url ?? null },
+          form: { ...e, start: d.wall, end: d.endWall, url: e.url ?? null, inside },
           normalized: res.value,
         },
       };

@@ -1,4 +1,4 @@
-import type { HappowConfig } from '@happow/core';
+import { liftInside, type HappowConfig } from '@happow/core';
 import { z } from 'zod';
 import type { User } from './accounts.js';
 import {
@@ -115,7 +115,11 @@ export function privateRoutes({
     if (!id && req.method === 'GET') {
       const user = await requireAnyUser(req);
       return json(
-        { events: await rpc('private_events_for', { p_user: user.id, ...point(u) }) },
+        {
+          events: (
+            await rpc<unknown[] | null>('private_events_for', { p_user: user.id, ...point(u) })
+          )?.map(liftInside),
+        },
         200,
         noStore,
       );
@@ -134,7 +138,7 @@ export function privateRoutes({
       });
       if (!ev) throw new ApiError(404, 'not_found');
       if (user && ev.invitation) await rpc('invitation_seen', { p_user: user.id, p_event: id });
-      return json({ event: ev }, 200, noStore);
+      return json({ event: liftInside(ev) }, 200, noStore);
     }
     // Reading the guests and answering are open to a waiting account; the rest is the owner's.
     const user = await (

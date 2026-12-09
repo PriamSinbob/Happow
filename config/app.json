@@ -360,6 +360,7 @@
     "endedNearbyMax": 5,
     "endedLabel": { "pl": "Zakończone", "en": "Ended" }
   },
+  "inside": { "minFloor": -3, "maxFloor": 100, "flatMaxChars": 12, "noteMaxChars": 80 },
   "private": {
     "keepAfterEndDays": 30,
     "maxContacts": 2000,

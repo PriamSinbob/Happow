@@ -7,6 +7,7 @@ import { Glyph, Icon } from './Icons';
 import { FollowStar, PerformerChips } from './Follow';
 import { CardUpdates } from './Posts';
 import { PartyNotice } from './OpenPlaceCard';
+import { InsideBlock } from './Inside';
 import type { OpenPlace } from '../places';
 import { en as RULE_KEYS } from '../i18n/en';
 
@@ -156,6 +157,7 @@ export function EventCard({
       <p className="event-card__distance">
         {distance} · {walk}
       </p>
+      <InsideBlock inside={ev.inside} />
       <PerformerChips performers={ev.performers} />
       <RuleList ev={ev} />
       {ev.endEstimated && <p className="footnote">* {t('event.endEstimated')}</p>}

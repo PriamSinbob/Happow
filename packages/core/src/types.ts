@@ -5,6 +5,7 @@ import type {
   categorySchema,
   entitlementsSchema,
   entrySchema,
+  insideSchema,
   languageSchema,
   mapConfigSchema,
   planIdSchema,
@@ -30,6 +31,7 @@ export type Source = z.infer<typeof sourceSchema>;
 export type Trust = z.infer<typeof trustSchema>;
 export type EventRules = z.infer<typeof rulesSchema>;
 export type EntryType = z.infer<typeof entrySchema>;
+export type Inside = z.infer<typeof insideSchema>;
 export type SeedFile = z.infer<typeof seedFileSchema>;
 export type TimeWindow = z.infer<typeof timeWindowSchema>;
 export type ThemeConfig = z.infer<typeof themeConfigSchema>;
@@ -67,6 +69,8 @@ export interface HappowEvent {
   currency: string | null;
   isFree: boolean;
   rules: EventRules;
+  /** Where inside the building (floor, side, flat, note); null or absent = not said. */
+  inside?: Inside | null;
   /** Fixed or open entry; null = the source did not say, the category default applies. */
   entry: EntryType | null;
   /** Fixed entry: minutes late that still count as on time; null = the category default. */

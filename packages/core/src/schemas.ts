@@ -508,6 +508,15 @@ export const appConfigSchema = z.object({
     /** Reminders sent in one tick at most; the rest go on the next. */
     maxPerTick: z.number().int().positive(),
   }),
+  /** "Where inside" on events: the form's bounds. */
+  inside: z
+    .object({
+      minFloor: z.number().int().min(-10).max(0),
+      maxFloor: z.number().int().min(1).max(300),
+      flatMaxChars: z.number().int().min(1).max(20),
+      noteMaxChars: z.number().int().min(1).max(200),
+    })
+    .default({ minFloor: -3, maxFloor: 100, flatMaxChars: 12, noteMaxChars: 80 }),
   /** Private events, contacts and invitations. */
   private: z.object({
     /** Private events and their invitations are deleted this many days after they end. */
@@ -893,6 +902,24 @@ export const rulesSchema = z.object({
   dress: z.string().optional(),
 });
 
+/**
+ * Where inside a building: all optional. `floor` counts from the ground (0) and may be below it;
+ * `side` is left, right or straight on (`ahead`) as you come off the stairs or the lift (`from`);
+ * `flat` is a flat or room number; `note` a short area note ("the yard", "door with the mural").
+ * `floors` is the building's floor count, which sizes the drawing; without it the floor does.
+ * The bounds here are the widest the wire allows; config `inside` narrows them for new events.
+ */
+export const insideSchema = z
+  .object({
+    floor: z.number().int().min(-10).max(300).nullable().optional(),
+    floors: z.number().int().min(1).max(300).nullable().optional(),
+    side: z.enum(['left', 'right', 'ahead']).nullable().optional(),
+    from: z.enum(['stairs', 'lift']).nullable().optional(),
+    flat: z.string().trim().max(20).nullable().optional(),
+    note: z.string().trim().max(200).nullable().optional(),
+  })
+  .strict();
+
 export const seedVenueSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -915,6 +942,7 @@ export const seedEventSchema = z.object({
   priceMax: z.number().nonnegative().optional(),
   currency: z.string().length(3).optional(),
   rules: rulesSchema.default({}),
+  inside: insideSchema.optional(),
   ageMin: ageMinSchema.optional(),
   family: z.boolean().optional(),
   entry: entrySchema.optional(),

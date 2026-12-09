@@ -91,7 +91,8 @@ await withClient(async (db) => {
             e.priceMax,
             e.currency,
             e.isFree,
-            e.rules,
+            // "Where inside" rides in the rules jsonb, as for submitted events.
+            e.inside ? { ...e.rules, inside: e.inside } : e.rules,
             e.officialUrl,
             e.ticketUrl,
             e.imageUrl,

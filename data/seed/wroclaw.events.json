@@ -464,6 +464,42 @@
       "startOffsetMin": 577080,
       "durationMin": 300,
       "isFree": true
+    },
+    {
+      "externalId": "seed-24",
+      "title": "Domówka u studentów z trzeciego piętra",
+      "description": "Muzyka, przekąski, wejście od podwórka.",
+      "categoryIds": ["music"],
+      "venueId": "nadodrze",
+      "startOffsetMin": 90,
+      "durationMin": 300,
+      "isFree": true,
+      "rules": {},
+      "inside": {
+        "floor": 3,
+        "floors": 4,
+        "side": "right",
+        "from": "stairs",
+        "flat": "12"
+      }
+    },
+    {
+      "externalId": "seed-25",
+      "title": "Wieczór gier planszowych",
+      "description": "Przynieś swoją grę albo zagraj w nasze.",
+      "categoryIds": ["happening"],
+      "venueId": "nadodrze",
+      "startOffsetMin": 30,
+      "durationMin": 180,
+      "isFree": true,
+      "rules": {},
+      "inside": {
+        "floor": 1,
+        "floors": 4,
+        "side": "left",
+        "from": "stairs",
+        "flat": "4"
+      }
     }
   ]
 }
