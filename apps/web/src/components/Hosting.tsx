@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { LatLng } from '@happow/core';
+import type { LatLng, MyPlace } from '@happow/core';
 import { useAccount } from '../account';
 import { api } from '../api';
 import { accessToken } from '../auth';
@@ -9,19 +9,6 @@ import { formatDay, formatTime } from '../format';
 import { useI18n } from '../i18n';
 import { loadMyEvents, type MyEvent } from '../organiser';
 import { Icon } from './Icons';
-
-/** A place the account added or changed (GET /api/me/places). */
-export interface MyPlace {
-  id: string;
-  name: string;
-  kind: string;
-  address: string | null;
-  lat: number;
-  lng: number;
-  added: boolean;
-  action: string;
-  at: string;
-}
 
 async function loadMyPlaces(): Promise<MyPlace[]> {
   const { places } = await api<{ places: MyPlace[] }>('me/places', {

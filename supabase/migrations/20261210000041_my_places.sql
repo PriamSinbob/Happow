@@ -12,7 +12,7 @@ as $$
     select distinct on (p.osm_id) p.osm_id, l.at,
       jsonb_build_object('id', p.osm_id, 'name', p.name, 'kind', p.kind, 'address', p.address,
         'lat', st_y(p.point::geometry), 'lng', st_x(p.point::geometry),
-        'added', p.added_by = p_user, 'action', l.action, 'at', l.at) as j
+        'added', coalesce(p.added_by = p_user, false), 'action', l.action, 'at', l.at) as j
     from place_log l join places p on p.osm_id = l.place_id
     where l.user_id = p_user
     order by p.osm_id, l.at desc
@@ -21,5 +21,8 @@ as $$
     limit p_max
   ) y
 $$;
+-- The lookup above, by account.
+create index place_log_user_idx on place_log (user_id, at desc) where user_id is not null;
+
 revoke all on function my_places(uuid, integer) from public, anon, authenticated;
 grant execute on function my_places(uuid, integer) to service_role;

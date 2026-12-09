@@ -453,6 +453,14 @@ export function App() {
     setFaceState(next);
     storage.set('face', next);
   };
+  // The finding face takes over whenever its list or a card opens (dice, a search hit, a place
+  // just added), so nothing happens unseen behind the hosting face.
+  useEffect(() => {
+    if (card || view === 'list') {
+      setFaceState('find');
+      storage.set('face', 'find');
+    }
+  }, [card, view]);
   const [addGate, setAddGate] = useState<{ what: 'event' | 'place'; at?: string } | null>(null);
   // A private event at a place: the place it was started from, for the add form.
   const [eventPlace, setEventPlace] = useState<{
@@ -871,11 +879,13 @@ export function App() {
         </button>
       </div>
 
-      {face === 'host' && (
+      {face === 'host' && view === 'map' && !card && (
         <>
           <div className="list-scrim" aria-hidden onClick={() => setFace('find')} />
           <section className="list-overlay" aria-label={t('hosting.title')}>
             <HostingFace
+              // Read again when a form or screen closes, so what was just added shows.
+              key={route ? 'under' : 'top'}
               onAdd={(what) => startAdd(what)}
               onOpenEvent={openDetail}
               onShowPlace={(p) => {
@@ -893,8 +903,9 @@ export function App() {
         !inPlans &&
         !loading &&
         !error &&
-        loaded.events.length === 0 && (
-          <EmptyArea bottom={timelineHeight} onAdd={() => setAddChoice(true)} />
+        !filtered &&
+        mapEvents.length === 0 && (
+          <EmptyArea bottom={timelineHeight} onAdd={() => startAdd('event')} />
         )}
       {view === 'list' && <div className="list-scrim" aria-hidden onClick={() => setView('map')} />}
       {view === 'list' && inPlans && (

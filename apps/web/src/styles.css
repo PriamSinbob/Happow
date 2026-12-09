@@ -343,6 +343,16 @@ button {
     display: inline-flex;
   }
 }
+/* Narrow phones: the add pill is the plus alone and the gaps close up, so the top row fits. */
+@media (max-width: 409px) {
+  .hud-top,
+  .hud-top__end {
+    gap: 6px;
+  }
+  .map-add__motif {
+    display: none;
+  }
+}
 /* The grid a hold opens under the top row: glyphs only, the current one ringed. */
 .pick-grid {
   position: absolute;

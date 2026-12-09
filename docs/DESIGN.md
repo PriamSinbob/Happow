@@ -42,7 +42,7 @@ Restaurants, cafés, pubs (OSM bars and beer gardens are shown as pubs), clubs, 
 
 ## Layout (portrait)
 
-- **Top left:** live counter `● N` (tap = live only, filled while on), then the shortcut chip.
+- **Top left:** live counter `● N` (tap = live only, filled while on), then the shortcut chip, the view button and the hosting switch (pencil: the finding face ↔ the hosting face, PLAN.md step 4). Below 410 px the add pill shows only its plus and the gaps narrow to 6 px, so the row fits at 380 px.
 - **Top right:** add pill (circled plus with category glyphs, more of them from 380 and 410 px), settings, dice (two small dice mid-throw). A roll that finds nothing close and soon widens to the loaded area, then to anything still to come; only then a toast says so, in words.
 - **Right edge:** reach rail (inset ~20 px, glass thumb with an ink dot of half its width, stops 100 m–5 km on a log scale, walking minutes up to 2 km), then locate and one list-and-search button; opening the list focuses search.
 - **Bottom:** the time line, range icons at its left end.

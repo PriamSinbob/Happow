@@ -213,3 +213,19 @@ export interface EventUpdates {
   /** The newest posts, newest first (`organiser.updatesPosts` of them). */
   posts: EventPost[];
 }
+
+/** A place the account added or changed, newest first (GET /api/me/places, the hosting face). */
+export interface MyPlace {
+  id: string;
+  name: string;
+  /** The place's OSM kind (amenity value). */
+  kind: string;
+  address: string | null;
+  lat: number;
+  lng: number;
+  /** True when this account added the place. */
+  added: boolean;
+  /** Its last action there (place_log): add, change, open, closed, report… */
+  action: string;
+  at: string;
+}
