@@ -54,6 +54,7 @@ import { updates, useUnread, useUpdatesSync, useUpdatesVersion, type News } from
 import { formatRelativeDay } from './format';
 import { useLongPress } from './hooks/useLongPress';
 import { useShortcut } from './hooks/useShortcut';
+import { features, useFeatures } from './features';
 import { useI18n } from './i18n';
 import { About } from './components/About';
 import { Agenda } from './components/Agenda';
@@ -71,6 +72,7 @@ import { Glyph, Icon } from './components/Icons';
 import { ListView } from './components/ListView';
 import { MapAddButton } from './components/AddButton';
 import { EmptyArea, HostingFace } from './components/Hosting';
+import { FeatureOffer, Welcome } from './components/Welcome';
 import { FollowedGroup, FollowedScreen, SearchPanel } from './components/Follow';
 import { useFollowMatches, useFollowSync } from './follows';
 import { MapView } from './components/MapView';
@@ -453,6 +455,11 @@ export function App() {
     setFaceState(next);
     storage.set('face', next);
   };
+  // PLAN.md step 5: the switches, the welcome on a new device's first open, and at most one
+  // feature offer per visit, once the map is idle (no screen, form or card over it).
+  const { on } = useFeatures();
+  const [welcome, setWelcome] = useState(() => !features.welcomed() && route === null);
+  const [offer, setOffer] = useState<ReturnType<typeof features.due>>(null);
   // The finding face takes over whenever its list or a card opens (dice, a search hit, a place
   // just added), so nothing happens unseen behind the hosting face.
   useEffect(() => {
@@ -461,6 +468,15 @@ export function App() {
       storage.set('face', 'find');
     }
   }, [card, view]);
+  const idle = route === null && !card && !welcome && !addChoice && view === 'map';
+  useEffect(() => {
+    if (!idle || offer) return;
+    const due = features.due();
+    if (!due) return;
+    // A moment after the map settles, not over the first look.
+    const timer = window.setTimeout(() => setOffer(due), 4000);
+    return () => window.clearTimeout(timer);
+  }, [idle, offer]);
   const [addGate, setAddGate] = useState<{ what: 'event' | 'place'; at?: string } | null>(null);
   // A private event at a place: the place it was started from, for the add form.
   const [eventPlace, setEventPlace] = useState<{
@@ -682,7 +698,7 @@ export function App() {
             setPoint(p);
             clearCards();
           }}
-          lit={atlas.lit}
+          lit={on('atlas') ? atlas.lit : null}
           cellRadiusM={atlas.cellRadiusM}
         />
       </main>
@@ -749,9 +765,11 @@ export function App() {
             <Icon name="sliders" />
             {filtered && <span className="map-btn__badge" aria-hidden />}
           </button>
-          <button type="button" className="map-btn" aria-label={t('dice.roll')} {...dicePress}>
-            <Icon name="dice" />
-          </button>
+          {on('dice') && (
+            <button type="button" className="map-btn" aria-label={t('dice.roll')} {...dicePress}>
+              <Icon name="dice" />
+            </button>
+          )}
         </span>
       </div>
       {grid === 'shortcut' && (
@@ -886,6 +904,7 @@ export function App() {
             <HostingFace
               // Read again when a form or screen closes, so what was just added shows.
               key={route ? 'under' : 'top'}
+              showGroups={on('groups')}
               onAdd={(what) => startAdd(what)}
               onOpenEvent={openDetail}
               onShowPlace={(p) => {
@@ -919,7 +938,7 @@ export function App() {
             onSelect={openDetail}
             onUnsave={plans.toggle}
             onRemoveGone={() => plans.remove(mine.gone)}
-            onPlan={setQueueDay}
+            onPlan={on('queue') ? setQueueDay : undefined}
           />
         </section>
       )}
@@ -939,10 +958,10 @@ export function App() {
             center={searchCenter}
             now={now}
             autoFocus={searchFocus > 0}
-            onFollowed={() => setFollowedOpen(true)}
+            onFollowed={on('follows') ? () => setFollowedOpen(true) : undefined}
             onOpen={openHit}
           >
-            <FollowedGroup matches={followMatches} now={now} onOpen={openHit} />
+            {on('follows') && <FollowedGroup matches={followMatches} now={now} onOpen={openHit} />}
             <ListView
               events={events}
               now={now}
@@ -1150,9 +1169,12 @@ export function App() {
           onClose={close}
         />
       )}
+      {welcome && <Welcome onDone={() => setWelcome(false)} />}
+      {offer && idle && <FeatureOffer feature={offer} onClose={() => setOffer(null)} />}
       {route?.name === 'add' && (
         <AddEvent
           key={route.again ?? route.place ?? 'new'}
+          privateOffered={on('groups')}
           again={route.again ?? null}
           place={
             route.place
@@ -1191,6 +1213,12 @@ export function App() {
           onModerate={() => go({ name: 'moderate' }, true)}
           onOpenEvent={(id) => go({ name: 'event', id }, true)}
           onAddAgain={(again) => go({ name: 'add', again }, true)}
+          onWelcome={() => {
+            close();
+            setWelcome(true);
+          }}
+          showAtlas={on('atlas')}
+          showGroups={on('groups')}
         />
       )}
       {addChoice && (

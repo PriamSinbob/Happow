@@ -9,11 +9,14 @@ import { captureAuthRedirect } from './auth';
 import { config } from './config';
 import { adoptContactPath, adoptEventPath, adoptGroupPath } from './hooks/useHashRoute';
 import { detectLanguage, I18nProvider } from './i18n';
+import { initFeatures } from './features';
 import { captureInvite } from './private';
 import { captureShare } from './share';
 import { applyInitialTheme, ThemeProvider } from './theme';
 import './styles.css';
 
+// First: a device with no Happow data yet is a new user (the small app and the welcome).
+initFeatures();
 registerSW({ immediate: true });
 adoptEventPath();
 adoptContactPath();

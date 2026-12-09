@@ -21,7 +21,10 @@ export function AccountCard({
   onDelete,
   onOpenEvent,
   onAddAgain,
+  showGroups = true,
 }: {
+  /** The groups feature's switch (PLAN.md step 5). */
+  showGroups?: boolean;
   onSignIn: () => void;
   onPremium: () => void;
   onDelete: () => void;
@@ -122,7 +125,7 @@ export function AccountCard({
       </div>
       <YourEventsSection onOpenEvent={onOpenEvent} />
       <ContributorSection onOpenEvent={onOpenEvent} onAddAgain={onAddAgain} />
-      <ContactsSection onOpenEvent={onOpenEvent} />
+      {showGroups && <ContactsSection onOpenEvent={onOpenEvent} />}
       <FeedsSection />
       <div className="account-card__actions">
         <button

@@ -27,7 +27,10 @@ export function HostingFace({
   onOpenEvent,
   onShowPlace,
   onSignIn,
+  showGroups = true,
 }: {
+  /** The groups feature's switch (PLAN.md step 5). */
+  showGroups?: boolean;
   onAdd: (what: 'event' | 'place') => void;
   onOpenEvent: (id: string) => void;
   onShowPlace: (point: LatLng) => void;
@@ -179,34 +182,36 @@ export function HostingFace({
             )}
           </section>
 
-          <section className="hosting__part" aria-labelledby="hosting-groups">
-            <h3 id="hosting-groups" className="contrib__title">
-              {t('groups.title')}
-            </h3>
-            {groups === null ? (
-              <p className="muted">{t('account.loading')}</p>
-            ) : own.length ? (
-              <ul className="my-events">
-                {own.map((g) => (
-                  <li key={g.id}>
-                    <div className="my-events__row">
-                      <span className="my-events__title">
-                        <Icon name="users" size={13} /> {g.name}
-                      </span>
-                      <span className="my-events__meta">
-                        {t('groups.members', { count: g.members })}
-                        {g.events.length
-                          ? ` · ${t('hosting.groupEvents', { count: g.events.length })}`
-                          : ''}
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="muted">{t('hosting.noGroups')}</p>
-            )}
-          </section>
+          {showGroups && (
+            <section className="hosting__part" aria-labelledby="hosting-groups">
+              <h3 id="hosting-groups" className="contrib__title">
+                {t('groups.title')}
+              </h3>
+              {groups === null ? (
+                <p className="muted">{t('account.loading')}</p>
+              ) : own.length ? (
+                <ul className="my-events">
+                  {own.map((g) => (
+                    <li key={g.id}>
+                      <div className="my-events__row">
+                        <span className="my-events__title">
+                          <Icon name="users" size={13} /> {g.name}
+                        </span>
+                        <span className="my-events__meta">
+                          {t('groups.members', { count: g.members })}
+                          {g.events.length
+                            ? ` · ${t('hosting.groupEvents', { count: g.events.length })}`
+                            : ''}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="muted">{t('hosting.noGroups')}</p>
+              )}
+            </section>
+          )}
         </>
       )}
     </div>

@@ -4678,3 +4678,64 @@ a.row {
   box-shadow: var(--rim), var(--shadow-sm);
   font-size: 0.9rem;
 }
+
+/* The welcome and the feature offers (PLAN.md step 5). */
+.welcome {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  padding: 4px 4px 8px;
+}
+.welcome p {
+  margin: 0;
+}
+.welcome__icon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--glass-solid);
+  border: 0.5px solid var(--hair);
+}
+.welcome__dots {
+  display: flex;
+  gap: 6px;
+}
+.welcome__dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hair);
+}
+.welcome__dots span.is-on {
+  background: var(--ink);
+}
+.welcome__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  width: 100%;
+}
+.feature-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.feature-switch__name {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.feature-switch__name .field__hint {
+  display: block;
+}
+.feature-switch input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--ink);
+}

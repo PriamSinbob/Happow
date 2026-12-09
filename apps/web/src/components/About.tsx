@@ -8,6 +8,7 @@ import { useI18n } from '../i18n';
 import { selectablePresets, THEME_SETTINGS, useTheme } from '../theme';
 import { AccountCard, DeleteAccountSheet } from './Account';
 import { AtlasBar } from './Atlas';
+import { FeatureSwitches } from './Welcome';
 import { Icon } from './Icons';
 import { LegalLinks } from './Legal';
 import { PremiumMark, PremiumSheet } from './Premium';
@@ -26,7 +27,15 @@ export function About({
   onModerate,
   onOpenEvent,
   onAddAgain,
+  onWelcome,
+  showAtlas = true,
+  showGroups = true,
 }: {
+  /** Shows the welcome again; with it, the feature switches are listed (PLAN.md step 5). */
+  onWelcome?: () => void;
+  /** The atlas and groups features' switches. */
+  showAtlas?: boolean;
+  showGroups?: boolean;
   /** The local atlas: its bar sits with the theme and colour settings. */
   atlas: Atlas;
   onClose: () => void;
@@ -79,6 +88,7 @@ export function About({
               onDelete={() => setSheet('delete')}
               onOpenEvent={onOpenEvent}
               onAddAgain={onAddAgain}
+              showGroups={showGroups}
             />
           </section>
         )}
@@ -149,12 +159,21 @@ export function About({
           </div>
         </section>
 
-        <section className="about__group">
-          <h2 className="about__label">{t('about.places')}</h2>
-          <div className="about__card">
-            <AtlasBar atlas={atlas} transfer={can(account.entitlements, 'atlas.export')} />
-          </div>
-        </section>
+        {onWelcome && (
+          <section className="about__group">
+            <h2 className="about__label">{t('features.title')}</h2>
+            <FeatureSwitches onWelcome={onWelcome} />
+          </section>
+        )}
+
+        {showAtlas && (
+          <section className="about__group">
+            <h2 className="about__label">{t('about.places')}</h2>
+            <div className="about__card">
+              <AtlasBar atlas={atlas} transfer={can(account.entitlements, 'atlas.export')} />
+            </div>
+          </section>
+        )}
 
         <section className="about__group">
           <h2 className="about__label">{t('about.info')}</h2>

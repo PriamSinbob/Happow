@@ -103,6 +103,24 @@ export const timeWindowSchema = z.union([
   }),
 ]);
 
+/**
+ * Features a new user is offered step by step (PLAN.md step 5): each has a switch in settings.
+ * The map, list, search, time line, reach rail, event detail, save, "I'm going" and adding are
+ * always there.
+ */
+export const FEATURES = [
+  'groups',
+  'yesterday',
+  'deals',
+  'chains',
+  'help',
+  'follows',
+  'atlas',
+  'dice',
+  'queue',
+] as const;
+export type Feature = (typeof FEATURES)[number];
+
 export const appConfigSchema = z.object({
   defaultRegion: z.string(),
   languages: z.array(languageSchema).min(1),
@@ -508,6 +526,17 @@ export const appConfigSchema = z.object({
     /** Reminders sent in one tick at most; the rest go on the next. */
     maxPerTick: z.number().int().positive(),
   }),
+  /** The welcome and the feature offers (PLAN.md step 5). */
+  onboarding: z
+    .object({
+      /** Features on from the first open on a new device; the rest wait for their offer. */
+      on: z.array(z.enum(FEATURES)).default([]),
+      /** One popup per visit at most: the first feature due, by the number of app opens. */
+      offers: z
+        .array(z.object({ feature: z.enum(FEATURES), afterOpens: z.number().int().min(2) }))
+        .default([]),
+    })
+    .default({ on: [], offers: [] }),
   /** "Where inside" on events: the form's bounds. */
   inside: z
     .object({

@@ -203,11 +203,12 @@ flowchart TB
 
 What the build of [PLAN.md](PLAN.md) added to the database, step by step. Every table is reached only through service-role RPCs, like the rest.
 
-| Step           | Table or field                       | What                                                                                                                 |
-| -------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| 1 Free plan    | none                                 | Early users are worked out from `auth.users.created_at` and `plans.earlyUsers`: nothing stored                       |
-| 2 Where inside | `events.rules.inside` (jsonb key)    | Floor, side, flat, note and floor count; the API lifts it to the row's `inside`, so no reader changed                |
-| 3 Groups       | `contact_groups.tags`, `.join_token` | Free-text tags; the live join link (`/g/<token>`)                                                                    |
-| 3 Groups       | `contact_group_emails`               | A group's members known only by address, until they join                                                             |
-| 3 Groups       | `event_groups`                       | Private events shared with a whole group: later members are invited as they join, and members see the group's events |
-| 4 Two faces    | none (`my_places` reads `place_log`) | The hosting face lists the places you added or edited, newest first                                                  |
+| Step           | Table or field                            | What                                                                                                                 |
+| -------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 1 Free plan    | none                                      | Early users are worked out from `auth.users.created_at` and `plans.earlyUsers`: nothing stored                       |
+| 2 Where inside | `events.rules.inside` (jsonb key)         | Floor, side, flat, note and floor count; the API lifts it to the row's `inside`, so no reader changed                |
+| 3 Groups       | `contact_groups.tags`, `.join_token`      | Free-text tags; the live join link (`/g/<token>`)                                                                    |
+| 3 Groups       | `contact_group_emails`                    | A group's members known only by address, until they join                                                             |
+| 3 Groups       | `event_groups`                            | Private events shared with a whole group: later members are invited as they join, and members see the group's events |
+| 4 Two faces    | none (`my_places` reads `place_log`)      | The hosting face lists the places you added or edited, newest first                                                  |
+| 5 Welcome      | none (on the device: `happow:onboarding`) | Feature switches, app opens, offers made and the welcome; a device with older Happow data keeps everything on        |

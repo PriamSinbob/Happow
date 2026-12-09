@@ -147,7 +147,8 @@ export function SearchPanel({
   autoFocus: boolean;
   onOpen: (hit: SearchHit) => void;
   /** Opens the Followed screen. */
-  onFollowed: () => void;
+  /** The Followed screen; without it (the feature is off) there is no heart button. */
+  onFollowed?: () => void;
   /** The usual list, shown while the field is empty. */
   children: ReactNode;
 }) {
@@ -182,14 +183,16 @@ export function SearchPanel({
             </button>
           )}
         </label>
-        <button
-          type="button"
-          className="map-btn search__followed"
-          aria-label={t('follow.screen', { count: list.length })}
-          onClick={onFollowed}
-        >
-          <Icon name="heart" filled={list.length > 0} />
-        </button>
+        {onFollowed && (
+          <button
+            type="button"
+            className="map-btn search__followed"
+            aria-label={t('follow.screen', { count: list.length })}
+            onClick={onFollowed}
+          >
+            <Icon name="heart" filled={list.length > 0} />
+          </button>
+        )}
       </div>
       {!active ? (
         children
