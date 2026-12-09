@@ -8,9 +8,10 @@ What gets built next, in order, from the owner's decisions in [PURPOSE.md](PURPO
 
 ### 1. A free plan that does everything; early users keep premium
 
-- **Today:** the free account plan (`config/plans.json`) allows 1 private event and 15 events a month and 5 photo reads; groups have a cap (`too_many_groups`). `earlyAccess` gave everyone premium until 2026-11-30 and has ended.
+- **Before:** the free account plan (`config/plans.json`) allowed 1 private event and 15 events a month and 5 photo reads; groups had a cap (`too_many_groups`). `earlyAccess` gave everyone premium until 2026-11-30 and has ended.
 - **Change:** free limits high enough that a student can host weekly and invite a dorm (limits only against abuse); groups without a practical cap. Premium keeps only extras that cost money to run (photo reads in volume, alerts for new dates, sync). A lasting premium grant for accounts made before the public launch, and a plain note of which features are premium.
-- **Done when:** a free account can do everything the app offers; early accounts have premium with no end date; config only, plus one grant migration.
+- **Done when:** a free account can do everything the app offers; early accounts have premium with no end date; config only.
+- **Built:** free limits 60 events, 30 private events and 20 reads a month; group caps 100 groups and 2,000 contacts and invitations; `plans.earlyUsers` gives premium with no end to accounts created before its day, from the account's creation date, with no migration.
 
 ### 2. Where inside a building
 
