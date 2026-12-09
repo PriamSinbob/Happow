@@ -6,6 +6,7 @@ Happening Now: a map-first app that shows every nearby event of any kind happeni
 
 ## Principles
 
+- **Events are people and their ideas, not business.** Finding what is on and adding your own belong together; an empty map is an invitation to fill it. Local everywhere: every town gets the same close-up app ([docs/PURPOSE.md](docs/PURPOSE.md)).
 - **Every event is shown to everyone, equally.** No paid placement, paid ranking, ads on the map or sale of location data. Money may only come from event add-ons and user features.
 - **Config, not code.** Sources, regions, categories, plans, theme and providers live in `config/`; a new city is a config change plus at most one adapter. Apps read it from `GET /api/config`, so a new city needs no app release.
 - **One API for every client.** Apps, embeds and the web read and write through `/api` ([docs/API.md](docs/API.md)) and sign in with Supabase Auth; no client touches the database. Installed apps are never broken: fields are added, never renamed or removed.
@@ -63,6 +64,8 @@ Moderators and admins sign in with an email code like everyone else; the role co
 
 ## Docs
 
+- [docs/PURPOSE.md](docs/PURPOSE.md): why Happow exists and the owner's decisions on the whole project
+- [docs/PLAN.md](docs/PLAN.md): what gets built next, in order
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): system, ingestion, API and app charts
 - [docs/API.md](docs/API.md): the API every client is built against, and its compatibility rules
 - [docs/NATIVE.md](docs/NATIVE.md): the Android and iOS apps: what they get from here, shared core, first server steps
