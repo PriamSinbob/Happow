@@ -122,7 +122,7 @@ export function AccountCard({
       </div>
       <YourEventsSection onOpenEvent={onOpenEvent} />
       <ContributorSection onOpenEvent={onOpenEvent} onAddAgain={onAddAgain} />
-      <ContactsSection />
+      <ContactsSection onOpenEvent={onOpenEvent} />
       <FeedsSection />
       <div className="account-card__actions">
         <button

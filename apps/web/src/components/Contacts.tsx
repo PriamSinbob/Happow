@@ -8,13 +8,24 @@ import {
   contactLinkName,
   contactLinkUrl,
   deleteGroup,
+  groupLinkInfo,
+  groupLinkUrl,
+  joinGroup,
+  leaveGroup,
   loadContacts,
+  loadGroups,
   newContactLink,
+  newGroupLink,
   saveGroup,
+  splitEmails,
   type Contact,
   type ContactBook,
   type Group,
+  type GroupLinkInfo,
+  type GroupWithEvents,
 } from '../contacts';
+import { formatDay, formatTime } from '../format';
+import { region } from '../config';
 import { errorText } from '../errors';
 import { useI18n } from '../i18n';
 import { Icon } from './Icons';
@@ -27,7 +38,12 @@ import { SignInSheet } from './SignIn';
  * Contacts on the account card: the friends' switch, your contact link to share,
  * the people you're connected with, and groups. No address book, no search for people.
  */
-export function ContactsSection() {
+export function ContactsSection({
+  onOpenEvent,
+}: {
+  /** Opens one of a group's events. */
+  onOpenEvent?: (id: string) => void;
+} = {}) {
   const { t, lang } = useI18n();
   const account = useAccount();
   const [book, setBook] = useState<ContactBook | null>(null);
@@ -35,9 +51,13 @@ export function ContactsSection() {
   const [error, setError] = useState<string | null>(null);
   const [group, setGroup] = useState<Group | 'new' | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [joined, setJoined] = useState<GroupWithEvents[]>([]);
   const me = account.me;
 
-  const reload = () => loadContacts().then(setBook, () => setBook(null));
+  const reload = () => {
+    void loadGroups().then(setJoined, () => setJoined([]));
+    return loadContacts().then(setBook, () => setBook(null));
+  };
   useEffect(() => {
     void reload();
   }, []);
@@ -156,7 +176,10 @@ export function ContactsSection() {
             <li key={g.id}>
               <div className="my-events__row">
                 <span className="my-events__title">{g.name}</span>
-                <span className="my-events__meta">{t('groups.members', { count: g.members })}</span>
+                <span className="my-events__meta">
+                  {t('groups.members', { count: g.members + (g.emails?.length ?? 0) })}
+                  {g.tags?.length ? ` · ${g.tags.join(', ')}` : ''}
+                </span>
               </div>
               <button
                 type="button"
@@ -172,6 +195,7 @@ export function ContactsSection() {
       <button type="button" className="inline-link" onClick={() => setGroup('new')}>
         <Icon name="plus" size={16} /> {t('groups.new')}
       </button>
+      <GroupEvents groups={joined} onOpenEvent={onOpenEvent} onLeft={() => void reload()} />
 
       {error && (
         <p className="form-error" role="alert">
@@ -276,20 +300,31 @@ function GroupSheet({
     () =>
       new Set(group ? contacts.filter((c) => c.groups.includes(group.id)).map((c) => c.id) : []),
   );
+  const [tags, setTags] = useState((group?.tags ?? []).join(', '));
+  const [emails, setEmails] = useState((group?.emails ?? []).join('\n'));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const run = async (fn: () => Promise<void>) => {
+  const [note, setNote] = useState<string | null>(null);
+  const run = async (fn: () => Promise<void>, close = true) => {
     setBusy(true);
     setError(null);
     try {
       await fn();
       onSaved();
-      onClose();
+      if (close) onClose();
+      else setBusy(false);
     } catch (err) {
       setError(errorText(t, err, lang));
       setBusy(false);
     }
   };
+  const addresses = splitEmails(emails);
+  const shareJoin = (id: number, link: string | null | undefined) =>
+    run(async () => {
+      const token = link ?? (await newGroupLink(id));
+      const r = await shareLink(groupLinkUrl(token), t('groups.shareText', { name: name.trim() }));
+      if (r === 'copied') setNote(t('private.linkCopied'));
+    }, false);
   return (
     <Sheet title={group ? group.name : t('groups.new')} onClose={onClose}>
       <label className="field">
@@ -316,6 +351,54 @@ function GroupSheet({
         ))}
       </div>
       {!contacts.length && <p className="muted">{t('contacts.empty')}</p>}
+      <label className="field">
+        <span className="field__label">{t('groups.emails')}</span>
+        <textarea
+          rows={3}
+          value={emails}
+          placeholder={t('groups.emailsHint')}
+          onChange={(e) => setEmails(e.target.value)}
+        />
+        <span className="field__hint">{t('groups.emailsCount', { count: addresses.length })}</span>
+      </label>
+      <label className="field">
+        <span className="field__label">{t('groups.tags')}</span>
+        <input
+          value={tags}
+          maxLength={200}
+          placeholder={t('groups.tagsHint')}
+          onChange={(e) => setTags(e.target.value)}
+        />
+      </label>
+      {group && (
+        <div className="account-card__actions">
+          <button
+            type="button"
+            className="btn"
+            disabled={busy}
+            onClick={() => void shareJoin(group.id, group.link)}
+          >
+            <Icon name="share" size={18} />
+            {t('groups.shareLink')}
+          </button>
+          {group.link && (
+            <button
+              type="button"
+              className="inline-link"
+              disabled={busy}
+              onClick={() => void shareJoin(group.id, null)}
+            >
+              {t('contacts.newLink')}
+            </button>
+          )}
+        </div>
+      )}
+      {group && <p className="field__hint">{t('groups.linkHint')}</p>}
+      {note && (
+        <p className="muted" role="status">
+          {note}
+        </p>
+      )}
       {error && (
         <p className="form-error" role="alert">
           {error}
@@ -343,6 +426,12 @@ function GroupSheet({
                 ...(group && { id: group.id }),
                 name: name.trim(),
                 members: [...members],
+                tags: tags
+                  .split(',')
+                  .map((s) => s.trim())
+                  .filter(Boolean)
+                  .slice(0, 10),
+                emails: addresses,
               });
             })
           }
@@ -430,6 +519,158 @@ export function ContactLinkSheet({ token, onClose }: { token: string; onClose: (
           onPending={() => {
             setSignIn(false);
             void add();
+          }}
+        />
+      )}
+    </Sheet>
+  );
+}
+
+/**
+ * The groups you are in (and your own), each with its upcoming events you can see, soonest
+ * first: one list of the group's parties, to see what is on and when.
+ */
+function GroupEvents({
+  groups,
+  onOpenEvent,
+  onLeft,
+}: {
+  groups: GroupWithEvents[];
+  onOpenEvent?: (id: string) => void;
+  onLeft: () => void;
+}) {
+  const { t, lang } = useI18n();
+  const shown = groups.filter((g) => !g.own || g.events.length > 0);
+  if (!shown.length) return null;
+  return (
+    <div className="group-events">
+      {shown.map((g) => (
+        <section key={g.id} className="group-events__group">
+          <h4 className="group-events__name">
+            <Icon name="users" size={14} /> {g.name}
+            {!g.own && g.ownerName && <span className="muted"> · {g.ownerName}</span>}
+          </h4>
+          {g.events.length ? (
+            <ul className="my-events">
+              {g.events.map((e) => (
+                <li key={e.id}>
+                  <button
+                    type="button"
+                    className="my-events__row link-btn"
+                    onClick={() => onOpenEvent?.(e.id)}
+                  >
+                    <span className="my-events__title">{e.title}</span>
+                    <span className="my-events__meta">
+                      {formatDay(e.start_at, region.timezone, lang)} ·{' '}
+                      {formatTime(e.start_at, region.timezone, lang)}
+                      {e.venue_name ? ` · ${e.venue_name}` : ''}
+                      {e.answer === 'accepted' ? ' · ✓' : e.answer === 'maybe' ? ' · ?' : ''}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">{t('groups.noEvents')}</p>
+          )}
+          {!g.own && (
+            <button
+              type="button"
+              className="inline-link"
+              onClick={() => void leaveGroup(g.id).then(onLeft, () => {})}
+            >
+              {t('groups.leave')}
+            </button>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A group's join link (/g/<token>): the group and who runs it, then "Join" after signing in.
+ * Joining is agreeing to be added: you become the owner's contact and are invited to the
+ * group's upcoming events.
+ */
+export function GroupJoinSheet({ token, onClose }: { token: string; onClose: () => void }) {
+  const { t, lang } = useI18n();
+  const account = useAccount();
+  const [info, setInfo] = useState<GroupLinkInfo | null | undefined>(undefined);
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [signIn, setSignIn] = useState(false);
+  const myName = useNameGate();
+
+  useEffect(() => {
+    groupLinkInfo(token).then(setInfo, () => setInfo(null));
+  }, [token]);
+
+  const join = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await myName.ensure();
+      await joinGroup(token);
+      setDone(true);
+    } catch (err) {
+      if (!myName.asksForName(err)) setError(errorText(t, err, lang));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Sheet title={info?.name ?? t('groups.joinTitle')} onClose={onClose}>
+      {info === undefined ? (
+        <p className="muted">{t('account.loading')}</p>
+      ) : info === null ? (
+        <p className="account-sheet__lead">{t('groups.linkGone')}</p>
+      ) : done ? (
+        <p className="account-sheet__lead">{t('groups.joined', { name: info.name })}</p>
+      ) : (
+        <>
+          <p className="account-sheet__lead">
+            {t('groups.joinLead', { name: info.name, owner: info.ownerName ?? '—' })}
+          </p>
+          <p className="muted">
+            {t('groups.members', { count: info.members })}
+            {info.tags.length ? ` · ${info.tags.join(', ')}` : ''}
+          </p>
+        </>
+      )}
+      {info && !done && myName.field}
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="account-sheet__foot">
+        <button type="button" className="btn" onClick={onClose}>
+          {done || !info ? t('common.close') : t('common.cancel')}
+        </button>
+        {info && !done && (
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={busy || !myName.ready}
+            onClick={() => (account.member ? void join() : setSignIn(true))}
+          >
+            {account.member ? t('groups.join') : t('private.signInToAccept')}
+          </button>
+        )}
+      </div>
+      {signIn && (
+        <SignInSheet
+          onClose={() => setSignIn(false)}
+          onSignedIn={() => {
+            setSignIn(false);
+            void join();
+          }}
+          onPending={() => {
+            setSignIn(false);
+            void join();
           }}
         />
       )}

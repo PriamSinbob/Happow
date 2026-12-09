@@ -6,7 +6,10 @@ const cfg = loadConfig().app.inside;
 
 describe('cleanInside', () => {
   it('keeps the parts given and drops empty ones', () => {
-    expect(cleanInside({ floor: 0, flat: ' 12 ', note: '' }, cfg)).toEqual({ floor: 0, flat: '12' });
+    expect(cleanInside({ floor: 0, flat: ' 12 ', note: '' }, cfg)).toEqual({
+      floor: 0,
+      flat: '12',
+    });
     expect(cleanInside({ note: '  ' }, cfg)).toBeNull();
     expect(cleanInside(null, cfg)).toBeNull();
   });

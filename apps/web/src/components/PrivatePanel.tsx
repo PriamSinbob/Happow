@@ -1,15 +1,15 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { LatLng } from '@happow/core';
 import { useAccount } from '../account';
-import { loadContacts, type ContactBook } from '../contacts';
+import { groupLinkUrl, loadContacts, newGroupLink, type ContactBook } from '../contacts';
 import { errorText } from '../errors';
 import { useI18n } from '../i18n';
 import {
   acceptInviteLink,
   answerInvitation,
   answerOf,
+  inviteAll,
   inviteLink,
-  invitePeople,
   loadGuests,
   revokeInvitation,
   transferEvent,
@@ -480,6 +480,8 @@ function InviteSheet({
   const [label, setLabel] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** After inviting: group members known only by address, whom no email reached yet. */
+  const [waiting, setWaiting] = useState<number | null>(null);
   // Invitations carry your name: asked for in this window, not another one.
   const name = useNameGate();
 
@@ -511,6 +513,34 @@ function InviteSheet({
     <Sheet title={t('private.inviteTitle')} onClose={onClose}>
       <section className="invite">
         {name.field}
+        {waiting !== null && book && (
+          <div className="notice">
+            <p>{t('groups.emailsWaiting', { count: waiting })}</p>
+            {book.groups
+              .filter((g) => groups.has(g.id) && (g.emails?.length ?? 0) > 0)
+              .map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  className="btn btn--inline"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      const token = g.link ?? (await newGroupLink(g.id));
+                      const r = await shareLink(
+                        groupLinkUrl(token),
+                        t('groups.shareText', { name: g.name }),
+                      );
+                      if (r === 'copied') onToast(t('private.linkCopied'));
+                    })
+                  }
+                >
+                  <Icon name="share" size={16} />
+                  {g.name}
+                </button>
+              ))}
+          </div>
+        )}
         <h3 className="contrib__title">{t('private.byLink')}</h3>
         <p className="contrib__line">{t('private.byLinkHint')}</p>
         <label className="field">
@@ -595,9 +625,12 @@ function InviteSheet({
           onClick={() =>
             void run(async () => {
               await name.ensure();
-              const n = await invitePeople(ev.id, [...people], [...groups]);
-              onToast(t('private.invitedN', { count: n }));
-              onClose();
+              const r = await inviteAll(ev.id, [...people], [...groups]);
+              onToast(t('private.invitedN', { count: r.invited }));
+              // People not on Happow yet: the group's join link reaches them; they are invited
+              // to the group's events as they join.
+              if (r.emailsWaiting > 0) setWaiting(r.emailsWaiting);
+              else onClose();
             })
           }
         >

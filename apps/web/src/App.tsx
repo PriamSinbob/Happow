@@ -38,7 +38,7 @@ import { useMyEvents } from './hooks/useMyEvents';
 import { useOpenEvent } from './hooks/useOpenEvent';
 import { invitations, useAcceptedInvitations } from './invitations';
 import { isPrivate, refreshPrivate, usePrivateEvents, usePrivateSync } from './private';
-import { ContactLinkSheet } from './components/Contacts';
+import { ContactLinkSheet, GroupJoinSheet } from './components/Contacts';
 import { useView } from './hooks/useView';
 import {
   changePlace,
@@ -1076,6 +1076,7 @@ export function App() {
         />
       )}
       {route?.name === 'contact' && <ContactLinkSheet token={route.token} onClose={close} />}
+      {route?.name === 'group' && <GroupJoinSheet token={route.token} onClose={close} />}
       {goId && (
         <GoThere
           key={goId}

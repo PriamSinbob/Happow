@@ -212,6 +212,7 @@ export function createApi(env: ApiEnv, deps: ApiDeps = {}) {
     now,
     fetch: doFetch,
     pushSecret,
+    email,
   });
   const reminders = reminderRoutes({ config, need, limit, userOf: optionalAnyUser, pushSecret });
   const walkingRoute = routingRoutes({
@@ -316,6 +317,7 @@ export function createApi(env: ApiEnv, deps: ApiDeps = {}) {
       if (head === 'private') return await privateApi.privateEvents(req, rest);
       if (head === 'invitations') return await privateApi.invitations(req, rest);
       if (head === 'contacts') return await privateApi.contacts(req, rest);
+      if (head === 'groups') return await privateApi.groups(req, rest);
       if (head === 'friends') return await privateApi.friends(req, rest);
       if (head === 'events' && method === 'GET' && rest.length === 1)
         return await events.byId(rest[0]!);

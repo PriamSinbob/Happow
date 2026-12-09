@@ -1033,6 +1033,26 @@ export const en = {
   'inside.from.stairs': 'Stairs',
   'inside.from.lift': 'Lift',
   'place.floorUnknown': 'Floor not given',
+  'error.too_many_members': 'This group is full.',
+  'groups.emails': 'People not on Happow yet',
+  'groups.emailsHint': 'Email addresses, one per line',
+  'groups.emailsCount': '{count, plural, =0 {No addresses} one {# address} other {# addresses}}',
+  'groups.tags': 'Tags',
+  'groups.tagsHint': 'e.g. dorm, year 1',
+  'groups.shareLink': 'Share the join link',
+  'groups.linkHint':
+    "Anyone with the link can join after agreeing; they are invited to this group's events.",
+  'groups.shareText': 'Join "{name}" on Happow',
+  'groups.emailsWaiting':
+    "{count, plural, one {# person} other {# people}} in these groups {count, plural, one {is} other {are}} not on Happow yet. Share the group's link: they are invited as they join.",
+  'groups.noEvents': 'Nothing planned yet.',
+  'groups.leave': 'Leave the group',
+  'groups.joinTitle': 'Join a group',
+  'groups.linkGone': 'This link no longer works.',
+  'groups.joined': 'You are in "{name}". Its events are in your plans.',
+  'groups.joinLead':
+    '{owner} invites you to the group "{name}". Joining adds you to it and shows you its events.',
+  'groups.join': 'Join',
 } as const;
 
 export type MessageKey = keyof typeof en;

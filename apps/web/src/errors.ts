@@ -24,6 +24,7 @@ export function errorText(t: Translate, err: unknown, lang: Language): string {
     case 'too_many_invitations':
     case 'too_many_groups':
     case 'too_many_contacts':
+    case 'too_many_members':
     case 'already_claimed':
     case 'own_item':
     case 'activation_required':
