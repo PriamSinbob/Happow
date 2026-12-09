@@ -70,6 +70,7 @@ import { useDistrictGoal } from './hooks/useDistrictGoal';
 import { Glyph, Icon } from './components/Icons';
 import { ListView } from './components/ListView';
 import { MapAddButton } from './components/AddButton';
+import { EmptyArea, HostingFace } from './components/Hosting';
 import { FollowedGroup, FollowedScreen, SearchPanel } from './components/Follow';
 import { useFollowMatches, useFollowSync } from './follows';
 import { MapView } from './components/MapView';
@@ -443,6 +444,15 @@ export function App() {
   // Adding needs an account: signed out, Add opens a sign-in sheet over the map.
   // The plus asks first what to add; signed out, sign-in comes before the form.
   const [addChoice, setAddChoice] = useState(false);
+  // Two faces: finding (map, list, time line) and hosting (your events, places, groups and
+  // guests, adding first). Remembered on the device.
+  const [face, setFaceState] = useState<'find' | 'host'>(() =>
+    storage.get('face') === 'host' ? 'host' : 'find',
+  );
+  const setFace = (next: 'find' | 'host') => {
+    setFaceState(next);
+    storage.set('face', next);
+  };
   const [addGate, setAddGate] = useState<{ what: 'event' | 'place'; at?: string } | null>(null);
   // A private event at a place: the place it was started from, for the add form.
   const [eventPlace, setEventPlace] = useState<{
@@ -700,6 +710,20 @@ export function App() {
         >
           <Icon name={VIEW_ICON[inPlans ? planView.view : planView.last]} filled={inPlans} />
         </button>
+        <button
+          type="button"
+          className="map-btn"
+          data-on={face === 'host'}
+          aria-pressed={face === 'host'}
+          aria-label={t(face === 'host' ? 'face.find' : 'face.host')}
+          onClick={() => {
+            clearCards();
+            setView('map');
+            setFace(face === 'host' ? 'find' : 'host');
+          }}
+        >
+          <Icon name="pencil" />
+        </button>
         {error && (
           <span className="hud-error" role="status">
             {t('summary.error')}
@@ -847,6 +871,31 @@ export function App() {
         </button>
       </div>
 
+      {face === 'host' && (
+        <>
+          <div className="list-scrim" aria-hidden onClick={() => setFace('find')} />
+          <section className="list-overlay" aria-label={t('hosting.title')}>
+            <HostingFace
+              onAdd={(what) => startAdd(what)}
+              onOpenEvent={openDetail}
+              onShowPlace={(p) => {
+                setFace('find');
+                setFlyTo((f) => ({ point: p, seq: (f?.seq ?? 0) + 1 }));
+              }}
+              onSignIn={() => go({ name: 'about' })}
+            />
+          </section>
+        </>
+      )}
+      {face === 'find' &&
+        view === 'map' &&
+        !card &&
+        !inPlans &&
+        !loading &&
+        !error &&
+        loaded.events.length === 0 && (
+          <EmptyArea bottom={timelineHeight} onAdd={() => setAddChoice(true)} />
+        )}
       {view === 'list' && <div className="list-scrim" aria-hidden onClick={() => setView('map')} />}
       {view === 'list' && inPlans && (
         <section className="list-overlay" aria-label={viewName(planView.view)}>

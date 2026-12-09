@@ -18,7 +18,7 @@ import { emailSender, type EmailSender } from './email.js';
 import { eventRoutes } from './events.js';
 import { feedRoutes } from './feeds.js';
 import { followRoutes } from './follows.js';
-import { ApiError, cached, json, sha256, type Limit, type Need } from './http.js';
+import { ApiError, cached, json, noStore, sha256, type Limit, type Need } from './http.js';
 import { moderationRoutes } from './moderation.js';
 import { organiserRoutes } from './organisers.js';
 import { placeEditRoutes } from './placeEdits.js';
@@ -312,6 +312,12 @@ export function createApi(env: ApiEnv, deps: ApiDeps = {}) {
       if (head === 'search' && method === 'GET' && !rest.length) return await follows.search(req);
       if (head === 'follows' && method === 'POST' && sub === 'match')
         return await follows.match(req);
+      if (head === 'me' && sub === 'places' && method === 'GET') {
+        // The hosting face: places this account added or changed.
+        const user = await requireUser(req);
+        const places = await need().db.rpc<unknown>('my_places', { p_user: user.id });
+        return json({ places }, 200, noStore);
+      }
       if (head === 'me' && rest.length === 1 && (rest[0] === 'claims' || rest[0] === 'events'))
         return await organisers.mine(req, rest[0]);
       if (head === 'private') return await privateApi.privateEvents(req, rest);

@@ -1089,4 +1089,16 @@ export const pl: Record<MessageKey, string> = {
   'groups.joinLead':
     '{owner} zaprasza Cię do grupy „{name}”. Dołączając, trafiasz do niej i widzisz jej wydarzenia.',
   'groups.join': 'Dołącz',
+  'face.find': 'Szukaj, co robić',
+  'face.host': 'Organizuj: twoje wydarzenia i miejsca',
+  'hosting.title': 'Organizujesz',
+  'hosting.empty': 'Nic tu jeszcze nie ma.',
+  'hosting.signIn': 'Zaloguj się, by zobaczyć wydarzenia, miejsca i grupy, które prowadzisz.',
+  'hosting.guests': 'Goście',
+  'hosting.places': 'Twoje miejsca',
+  'hosting.groupEvents':
+    '{count, plural, one {# wydarzenie} few {# wydarzenia} other {# wydarzeń}}',
+  'hosting.noGroups': 'Nie masz jeszcze grup. Utwórz je na koncie.',
+  'hosting.emptyArea': 'Nic tu jeszcze nie ma.',
+  'hosting.addFirst': 'Dodaj pierwsze wydarzenie',
 };

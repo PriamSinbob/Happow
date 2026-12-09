@@ -1053,6 +1053,17 @@ export const en = {
   'groups.joinLead':
     '{owner} invites you to the group "{name}". Joining adds you to it and shows you its events.',
   'groups.join': 'Join',
+  'face.find': 'Find things to do',
+  'face.host': 'Host: your events and places',
+  'hosting.title': 'Your hosting',
+  'hosting.empty': 'Nothing here yet.',
+  'hosting.signIn': 'Sign in to see the events, places and groups you host.',
+  'hosting.guests': 'Guests',
+  'hosting.places': 'Your places',
+  'hosting.groupEvents': '{count, plural, one {# event} other {# events}}',
+  'hosting.noGroups': 'No groups yet. Make one in your account.',
+  'hosting.emptyArea': 'Nothing here yet.',
+  'hosting.addFirst': 'Add the first event',
 } as const;
 
 export type MessageKey = keyof typeof en;
