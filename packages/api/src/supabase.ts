@@ -14,6 +14,8 @@ export interface AuthUser {
   id: string;
   /** Lowercased. */
   email: string;
+  /** When the account was created (GoTrue's `created_at`): early users are worked out from it. */
+  createdAt?: string;
 }
 
 interface GeneratedLink {
@@ -87,8 +89,18 @@ export class Supabase {
       headers: { apikey: this.serviceKey, Authorization: `Bearer ${accessToken}` },
     });
     if (res.status === 401 || res.status === 403) return null;
-    const user = (await (await this.check(res)).json()) as { id?: string; email?: string };
-    return user.id && user.email ? { id: user.id, email: user.email.toLowerCase() } : null;
+    const user = (await (await this.check(res)).json()) as {
+      id?: string;
+      email?: string;
+      created_at?: string;
+    };
+    return user.id && user.email
+      ? {
+          id: user.id,
+          email: user.email.toLowerCase(),
+          ...(user.created_at && { createdAt: user.created_at }),
+        }
+      : null;
   }
 
   /** Creates a confirmed user for an email; an existing user is left as it is. */

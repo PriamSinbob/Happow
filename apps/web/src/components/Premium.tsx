@@ -1,4 +1,4 @@
-import { entitlementsFor, quota } from '@happow/core';
+import { earlyUsersStart, entitlementsFor } from '@happow/core';
 import { useAccount } from '../account';
 import { config, region } from '../config';
 import { useI18n } from '../i18n';
@@ -41,12 +41,37 @@ export function planLastDay(endsAt: string, lang: 'pl' | 'en'): string {
 }
 
 const premium = entitlementsFor(config.plans, 'premium');
+const free = entitlementsFor(config.plans, 'account');
+
+/**
+ * What premium adds over the free account, worked out from config/plans.json so moving a
+ * feature between plans needs no code: every allowance that is larger and every switch that is
+ * on only in premium.
+ */
+export function premiumExtras(): (keyof typeof premium)[] {
+  return (Object.keys(premium) as (keyof typeof premium)[]).filter(
+    (k) => Number(premium[k]) > Number(free[k]),
+  );
+}
+
+/**
+ * The instant early users stop being made (for "accounts made by <its last day>"), as ISO; null
+ * when there are none or that day has passed.
+ */
+export function earlyUsersBefore(now = new Date()): string | null {
+  const early = config.plans.earlyUsers;
+  if (!early) return null;
+  const start = earlyUsersStart(early, region.timezone);
+  return now < start ? start.toISOString() : null;
+}
 
 /** What premium unlocks. No buy button while no payment provider is configured. */
 export function PremiumSheet({ onClose }: { onClose: () => void }) {
   const { t, lang } = useI18n();
   const { me } = useAccount();
   const early = me?.planSource === 'early_access' && me.planEndsAt ? me.planEndsAt : null;
+  const earlyUser = me?.planSource === 'early_user';
+  const before = earlyUsersBefore();
   return (
     <Sheet
       title={
@@ -59,17 +84,26 @@ export function PremiumSheet({ onClose }: { onClose: () => void }) {
     >
       <p className="account-sheet__lead">{t('premium.lead')}</p>
       <ul className="perks">
-        <li>
-          <Icon name="check" size={18} />
-          <span>{t('premium.events', { events: quota(premium, 'events.perMonth') })}</span>
-        </li>
-        <li>
-          <Icon name="check" size={18} />
-          <span>{t('premium.colours')}</span>
-        </li>
+        {premiumExtras().map((k) => (
+          <li key={k}>
+            <Icon name="check" size={18} />
+            <span>
+              {typeof premium[k] === 'number'
+                ? t(`premium.more.${k}` as never, { free: free[k], premium: premium[k] } as never)
+                : t(`premium.has.${k}` as never)}
+            </span>
+          </li>
+        ))}
       </ul>
-      {early ? (
+      <p className="account-note">{t('premium.freeAll')}</p>
+      {earlyUser ? (
+        <p className="account-note">{t('premium.earlyUser')}</p>
+      ) : early ? (
         <p className="account-note">{t('premium.early', { date: planLastDay(early, lang) })}</p>
+      ) : before ? (
+        <p className="account-note">
+          {t('premium.earlyUsers', { date: planLastDay(before, lang) })}
+        </p>
       ) : (
         <p className="account-note">{t('premium.notOnSale')}</p>
       )}

@@ -18,7 +18,14 @@ export type FeatureKey = Exclude<keyof Entitlements, QuotaKey>;
 
 /** Where the effective plan comes from: the account itself, the promotion or a grant. */
 export type PlanSource =
-  'account' | 'early_access' | 'manual' | 'trial' | 'purchase' | 'contribution';
+  | 'account'
+  | 'early_access'
+  /** Created before `earlyUsers.before`: the plan with no end. */
+  | 'early_user'
+  | 'manual'
+  | 'trial'
+  | 'purchase'
+  | 'contribution';
 
 /** A grant as the API reads it from plan_grants. */
 export interface PlanGrant {
@@ -48,6 +55,25 @@ export function earlyAccessEnd(
   return afterDay(earlyAccess.until, timeZone)!;
 }
 
+/** The first instant early users are no longer made: midnight starting `before`, in `timeZone`. */
+export function earlyUsersStart(
+  earlyUsers: NonNullable<PlansConfig['earlyUsers']>,
+  timeZone: string,
+): Date {
+  return localToInstant(earlyUsers.before, null, timeZone)!;
+}
+
+/** Whether an account created at `createdAt` is an early user (keeps the plan with no end). */
+export function isEarlyUser(
+  earlyUsers: PlansConfig['earlyUsers'] | undefined,
+  createdAt: string | Date | null | undefined,
+  timeZone: string,
+): boolean {
+  if (!earlyUsers || !createdAt) return false;
+  const t = new Date(createdAt).getTime();
+  return Number.isFinite(t) && t < earlyUsersStart(earlyUsers, timeZone).getTime();
+}
+
 /**
  * The plan in force at `now`: anonymous when signed out; otherwise the highest of the account,
  * the promotion and the active grants. Its end is the latest end among whatever gives that plan
@@ -61,6 +87,9 @@ export function effectivePlan(input: {
   now: Date;
   earlyAccess: PlansConfig['earlyAccess'];
   timeZone: string;
+  /** Early users (plans.json) and when the account was created: absent = not an early user. */
+  earlyUsers?: PlansConfig['earlyUsers'];
+  createdAt?: string | Date | null;
 }): EffectivePlan {
   const { signedIn, grants, now, earlyAccess, timeZone } = input;
   if (!signedIn) return { plan: 'anonymous', source: null, endsAt: null };
@@ -73,6 +102,8 @@ export function effectivePlan(input: {
     if (t < end.getTime())
       candidates.push({ plan: earlyAccess.plan, source: 'early_access', endsAt: end });
   }
+  if (input.earlyUsers && isEarlyUser(input.earlyUsers, input.createdAt, timeZone))
+    candidates.push({ plan: input.earlyUsers.plan, source: 'early_user', endsAt: null });
   for (const g of grants) {
     const endsAt = g.endsAt ? new Date(g.endsAt) : null;
     if (new Date(g.startsAt).getTime() <= t && (!endsAt || t < endsAt.getTime()))
@@ -140,6 +171,10 @@ export function checkPlans(config: PlansConfig): string[] {
   const [y, m, d] = (until ?? '').split('-').map(Number) as [number, number, number];
   if (until && new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10) !== until)
     errors.push(`earlyAccess.until "${until}" is not a date`);
+  const before = config.earlyUsers?.before;
+  const [by, bm, bd] = (before ?? '').split('-').map(Number) as [number, number, number];
+  if (before && new Date(Date.UTC(by, bm - 1, bd)).toISOString().slice(0, 10) !== before)
+    errors.push(`earlyUsers.before "${before}" is not a date`);
   const levels = config.contributions.levels;
   levels.forEach((l, i) => {
     const prev = levels[i - 1];

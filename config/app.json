@@ -362,9 +362,9 @@
   },
   "private": {
     "keepAfterEndDays": 30,
-    "maxContacts": 500,
-    "maxGroups": 20,
-    "maxInvitationsPerEvent": 200,
+    "maxContacts": 2000,
+    "maxGroups": 100,
+    "maxInvitationsPerEvent": 2000,
     "perHourPerAccount": 120
   },
   "organiser": {

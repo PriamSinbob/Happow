@@ -106,6 +106,7 @@ export function AccountCard({
                   ? t('account.premiumUntil', { date: planLastDay(me.planEndsAt, lang) })
                   : t('account.premium')}
                 {me.planSource === 'early_access' && ` · ${t('account.earlyAccess')}`}
+                {me.planSource === 'early_user' && ` · ${t('account.earlyUser')}`}
               </span>
             </button>
           ) : (

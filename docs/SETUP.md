@@ -97,7 +97,7 @@ Requests leave the list once the person has signed in after their code was made,
 
 **While they wait**, the person is already signed in on their phone as an account that waits for activation: they can accept invitations and save events, nothing else. In Supabase (**Authentication → Users**) these show as `p-…@pending.happow.invalid`. The Worker creates them itself, so this works with sign-ups off; each one is folded into the real account and deleted when the code is typed, or deleted after 30 days (`auth.pending.keepDays`) if it never is. Leave them alone.
 
-**Premium by hand (plan grants).** Every account has premium during the early-access promotion: `earlyAccess.until` in `config/plans.json` (the last day included, Warsaw time). To extend it, change that date and deploy; it applies to everyone at once. To give one person premium beyond that (a tester, a partner organiser), add a grant:
+**Premium by hand (plan grants).** Every account created before `earlyUsers.before` in `config/plans.json` (midnight starting that day, Warsaw time) keeps premium with no end, worked out from the account's creation date: set that day to the public launch, and move it later to let more people in; nothing is written to the database. (The older `earlyAccess.until` promotion gave every account premium through 2026-11-30 and has ended.) To give one person premium beyond that (a tester, a partner organiser), add a grant:
 
 1. Open **About Happow → Moderation → Grants** and tap **Give premium**.
 2. Type the **Email**. If the person has never signed in, their account is made for the grant.

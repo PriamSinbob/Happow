@@ -8,7 +8,6 @@ import {
   entitlementsFor,
   loadConfig,
   presetsFor,
-  quota,
   usageMonth,
   type PlanGrant,
   type PlansConfig,
@@ -33,8 +32,6 @@ const plan = (
 
 describe('plans config', () => {
   it('loads the plans and the promotion', () => {
-    expect(quota(entitlementsFor(config.plans, 'account'), 'events.perMonth')).toBe(15);
-    expect(quota(entitlementsFor(config.plans, 'premium'), 'autofill.perMonth')).toBe(300);
     expect(can(entitlementsFor(config.plans, 'anonymous'), 'atlas.export')).toBe(false);
     expect(can(entitlementsFor(config.plans, 'account'), 'atlas.export')).toBe(true);
     expect(config.plans.earlyAccess?.plan).toBe('premium');
@@ -51,6 +48,47 @@ describe('plans config', () => {
       'earlyAccess.until "2026-02-30" is not a date',
     ]);
     expect(checkPlans(config.plans)).toEqual([]);
+  });
+});
+
+describe('early users', () => {
+  const earlyUsers = { before: '2027-03-01', plan: 'premium' } as const;
+  const early = (createdAt: string | null, now = '2031-01-01T12:00:00Z') =>
+    effectivePlan({
+      signedIn: true,
+      grants: [],
+      now: at(now),
+      earlyAccess: null,
+      timeZone: tz,
+      earlyUsers,
+      createdAt,
+    });
+
+  it('keeps the plan with no end for accounts created before the day, local midnight', () => {
+    // Midnight starting 1 March in Warsaw is 23:00 UTC on 28 February.
+    expect(early('2027-02-28T22:59:59Z')).toEqual({
+      plan: 'premium',
+      source: 'early_user',
+      endsAt: null,
+    });
+    expect(early('2027-02-28T23:00:00Z').plan).toBe('account');
+    expect(early(null).plan).toBe('account');
+  });
+
+  it('wins over a dated grant of the same plan, and rejects an impossible day', () => {
+    const p = effectivePlan({
+      signedIn: true,
+      grants: [grant({ endsAt: '2031-02-01T00:00:00Z' })],
+      now: at('2031-01-01T00:00:00Z'),
+      earlyAccess: null,
+      timeZone: tz,
+      earlyUsers,
+      createdAt: '2026-12-01T00:00:00Z',
+    });
+    expect(p).toEqual({ plan: 'premium', source: 'early_user', endsAt: null });
+    const plans = structuredClone(config.plans);
+    plans.earlyUsers = { before: '2027-02-30', plan: 'premium' };
+    expect(checkPlans(plans)).toEqual(['earlyUsers.before "2027-02-30" is not a date']);
   });
 });
 
