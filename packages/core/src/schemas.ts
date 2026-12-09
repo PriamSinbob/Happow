@@ -526,6 +526,8 @@ export const appConfigSchema = z.object({
     maxGroups: z.number().int().positive(),
     /** Invitations per event, people and links together. */
     maxInvitationsPerEvent: z.number().int().positive(),
+    // Invitation emails sent in one call (two Worker subrequests each); the rest wait for the next.
+    maxEmailsPerInvite: z.number().int().positive().default(100),
     /** Contact, group and invitation changes per account per hour. */
     perHourPerAccount: z.number().int().positive(),
   }),

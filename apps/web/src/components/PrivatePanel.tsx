@@ -527,6 +527,16 @@ function InviteSheet({
                   onClick={() =>
                     void run(async () => {
                       const token = g.link ?? (await newGroupLink(g.id));
+                      // Kept, so a second share sends the same link.
+                      setBook(
+                        (b) =>
+                          b && {
+                            ...b,
+                            groups: b.groups.map((x) =>
+                              x.id === g.id ? { ...x, link: token } : x,
+                            ),
+                          },
+                      );
                       const r = await shareLink(
                         groupLinkUrl(token),
                         t('groups.shareText', { name: g.name }),

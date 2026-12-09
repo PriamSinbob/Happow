@@ -219,9 +219,14 @@ export function privateRoutes({
         p_max: cfg.maxInvitationsPerEvent,
       });
       // Group members known only by address: an invitation email each once email can be sent
-      // (a single-use link apiece); until then the inviter shares a link, so say how many.
+      // (a single-use link apiece, never twice to one address); until then the inviter shares a
+      // link, so say how many wait.
       const emails = input.groups?.length
-        ? await rpc<string[]>('group_emails', { p_user: user.id, p_groups: input.groups })
+        ? await rpc<string[]>('group_emails', {
+            p_user: user.id,
+            p_groups: input.groups,
+            p_event: id,
+          })
         : [];
       let emailed = 0;
       if (email && emails.length) {
@@ -233,10 +238,11 @@ export function privateRoutes({
           p_lng: null,
         });
         const p = await rpc<{ displayName: string | null }>('profile_get', { p_user: user.id });
-        for (const to of emails) {
+        for (const to of emails.slice(0, cfg.maxEmailsPerInvite)) {
           const t = newToken();
+          let invitation: string | null = null;
           try {
-            await rpc('invite_link', {
+            invitation = await rpc<string>('invite_link', {
               p_user: user.id,
               p_event: id,
               p_token: t,
@@ -251,6 +257,9 @@ export function privateRoutes({
             emailed++;
           } catch (err) {
             if (err instanceof ApiError && err.code === 'too_many_invitations') break;
+            // Not sent: the link goes, so it neither counts nor blocks a later try.
+            if (invitation)
+              await rpc('invitation_revoke', { p_user: user.id, p_id: invitation }).catch(() => {});
           }
         }
       }

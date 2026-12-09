@@ -165,7 +165,11 @@ begin
   select * into g from contact_groups where join_token = p_token;
   if not found then raise exception 'unknown link' using errcode = 'P0002'; end if;
   if g.owner = p_user then raise exception 'own group' using errcode = 'HQ010'; end if;
+  -- A waiting account's address is the one it signed in with, not its placeholder.
+  v_email := coalesce(pending_email(p_user), (select lower(email) from auth.users where id = p_user));
+  -- Someone listed by address takes their own place: the count does not grow.
   if not exists (select 1 from contact_group_members where group_id = g.id and contact = p_user)
+    and not exists (select 1 from contact_group_emails where group_id = g.id and email = v_email)
     and (select count(*) from contact_group_members where group_id = g.id)
       + (select count(*) from contact_group_emails where group_id = g.id) >= p_max_members then
     raise exception 'too many members' using errcode = 'HQ014';
@@ -175,7 +179,6 @@ begin
   end if;
   insert into contact_group_members (group_id, contact) values (g.id, p_user)
   on conflict do nothing;
-  select lower(email) into v_email from auth.users where id = p_user;
   if v_email is not null then
     delete from contact_group_emails where group_id = g.id and email = v_email;
   end if;
@@ -286,7 +289,9 @@ end $$;
 
 -- The addresses of your groups' email members, for the invitation email (once email can be
 -- sent) or the count the inviter shares a link for.
-create function group_emails(p_user uuid, p_groups bigint[])
+-- With `p_event`, an address that already has a live link invitation to it (labelled with the
+-- address) is left out, so inviting a group again emails only the addresses added since.
+create function group_emails(p_user uuid, p_groups bigint[], p_event text default null)
 returns text[]
 language sql
 stable
@@ -296,7 +301,34 @@ as $$
   select coalesce(array_agg(distinct x.email), '{}')
   from contact_group_emails x join contact_groups g on g.id = x.group_id
   where g.owner = p_user and g.id = any (coalesce(p_groups, '{}'))
+    and (p_event is null or not exists (
+      select 1 from invitations i where i.event_id = p_event and i.inviter = p_user
+        and i.token is not null and i.label = left(x.email, 40) and i.status <> 'revoked'))
 $$;
+
+-- Activating a waiting account keeps the groups it joined by link, and its address leaves the
+-- lists of groups it is now in.
+alter function pending_merge(uuid, uuid) rename to pending_merge_m40;
+create function pending_merge(p_from uuid, p_to uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_email text := pending_email(p_from);
+begin
+  if p_from <> p_to and v_email is not null then
+    insert into contact_group_members (group_id, contact)
+    select m.group_id, p_to from contact_group_members m
+    join contact_groups g on g.id = m.group_id
+    where m.contact = p_from and g.owner <> p_to
+    on conflict do nothing;
+    delete from contact_group_emails x where x.email = v_email and exists (
+      select 1 from contact_group_members m where m.group_id = x.group_id and m.contact = p_to);
+  end if;
+  return pending_merge_m40(p_from, p_to);
+end $$;
 
 -- The export also covers the groups' tags, addresses and join links.
 alter function account_export(uuid) rename to account_export_m40;
@@ -326,7 +358,8 @@ begin
     'group_save(uuid, bigint, text, uuid[], integer, text[], text[], integer)',
     'contacts_list(uuid)', 'group_link_new(uuid, bigint, text)', 'group_link_info(text)',
     'group_join(uuid, text, integer)', 'group_leave(uuid, bigint)', 'groups_with_events(uuid)',
-    'invite_people(uuid, text, uuid[], bigint[], integer)', 'group_emails(uuid, bigint[])',
+    'invite_people(uuid, text, uuid[], bigint[], integer)', 'group_emails(uuid, bigint[], text)',
+    'pending_merge(uuid, uuid)', 'pending_merge_m40(uuid, uuid)',
     'account_export(uuid)', 'account_export_m40(uuid)'
   ] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);

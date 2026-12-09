@@ -305,6 +305,8 @@ function GroupSheet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  // The live join link: a link made here is kept, so sharing it again does not retire it.
+  const [link, setLink] = useState(group?.link ?? null);
   const run = async (fn: () => Promise<void>, close = true) => {
     setBusy(true);
     setError(null);
@@ -319,9 +321,10 @@ function GroupSheet({
     }
   };
   const addresses = splitEmails(emails);
-  const shareJoin = (id: number, link: string | null | undefined) =>
+  const shareJoin = (id: number, fresh: boolean) =>
     run(async () => {
-      const token = link ?? (await newGroupLink(id));
+      const token = (!fresh && link) || (await newGroupLink(id));
+      setLink(token);
       const r = await shareLink(groupLinkUrl(token), t('groups.shareText', { name: name.trim() }));
       if (r === 'copied') setNote(t('private.linkCopied'));
     }, false);
@@ -376,17 +379,17 @@ function GroupSheet({
             type="button"
             className="btn"
             disabled={busy}
-            onClick={() => void shareJoin(group.id, group.link)}
+            onClick={() => void shareJoin(group.id, false)}
           >
             <Icon name="share" size={18} />
             {t('groups.shareLink')}
           </button>
-          {group.link && (
+          {link && (
             <button
               type="button"
               className="inline-link"
               disabled={busy}
-              onClick={() => void shareJoin(group.id, null)}
+              onClick={() => void shareJoin(group.id, true)}
             >
               {t('contacts.newLink')}
             </button>

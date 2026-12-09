@@ -139,7 +139,7 @@ export async function joinGroup(token: string): Promise<{ id: number; name: stri
 
 export async function loadGroups(): Promise<GroupWithEvents[]> {
   const { groups } = await api<{ groups: GroupWithEvents[] }>('groups', await authed());
-  return groups;
+  return groups ?? [];
 }
 
 export async function leaveGroup(id: number) {

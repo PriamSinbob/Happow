@@ -366,6 +366,7 @@
     "maxContacts": 2000,
     "maxGroups": 100,
     "maxInvitationsPerEvent": 2000,
+    "maxEmailsPerInvite": 100,
     "perHourPerAccount": 120
   },
   "organiser": {
@@ -411,7 +412,7 @@
   "native": {
     "android": { "package": "", "sha256": [], "minVersion": "0.0.0" },
     "ios": { "appId": "", "minVersion": "0.0.0" },
-    "linkPaths": ["/e/*", "/c/*"]
+    "linkPaths": ["/e/*", "/c/*", "/g/*"]
   },
   "site": {
     "url": "https://happow.krasnoroda.workers.dev",
