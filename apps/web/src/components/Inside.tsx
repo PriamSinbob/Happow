@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Inside } from '@happow/core';
 import { config } from '../config';
 import { useI18n } from '../i18n';
@@ -27,10 +28,17 @@ export function buildingRows(i: Inside): { rows: number; marked: number | null; 
   const above = Math.max(i.floors ?? 0, floor !== null && floor >= 0 ? floor + 1 : 1);
   const total = above + below;
   const scale = total > MAX_ROWS ? MAX_ROWS / total : 1;
-  const rows = Math.max(1, Math.round(total * scale));
+  // A basement keeps at least one row under the ground line, and the ground at least one above.
+  const belowRows = below ? Math.max(1, Math.round(below * scale)) : 0;
+  const rows = Math.max(belowRows + 1, Math.round(total * scale));
+  const aboveRows = rows - belowRows;
   const marked =
-    floor === null ? null : Math.min(rows - 1, Math.max(0, Math.floor((floor + below) * scale)));
-  return { rows, marked, below: Math.round(below * scale) };
+    floor === null
+      ? null
+      : floor < 0
+        ? Math.max(0, belowRows - 1 - Math.round((-floor - 1) * scale))
+        : belowRows + Math.min(aboveRows - 1, Math.floor(floor * scale));
+  return { rows, marked, below: belowRows };
 }
 
 /** The drawing: the building's floors, the stair or lift shaft in the middle, the spot marked. */
@@ -88,7 +96,8 @@ type T = (key: MessageKey, params?: Record<string, string | number>) => string;
 /** "Floor 7 · right of the lift · flat 72 · the yard": the parts that are known. */
 export function insideText(i: Inside, t: T): string {
   const parts: string[] = [];
-  if (i.floor != null) parts.push(i.floor === 0 ? t('inside.ground') : t('inside.floor', { n: i.floor }));
+  if (i.floor != null)
+    parts.push(i.floor === 0 ? t('inside.ground') : t('inside.floor', { n: i.floor }));
   if (i.side) parts.push(t(`inside.side.${i.side}.${i.from ?? 'stairs'}` as MessageKey));
   if (i.flat) parts.push(t('inside.flat', { n: i.flat }));
   if (i.note) parts.push(i.note);
@@ -101,7 +110,7 @@ export function InsideBlock({ inside }: { inside: Inside | null | undefined }) {
   if (!hasInside(inside)) return null;
   return (
     <div className="inside">
-      {(inside.floor != null || inside.side) && <BuildingDrawing inside={inside} size={0.8} />}
+      {inside.floor != null && <BuildingDrawing inside={inside} size={0.8} />}
       <p className="inside__text">{insideText(inside, t)}</p>
     </div>
   );
@@ -175,11 +184,18 @@ export function InsideFields({
 }) {
   const { t } = useI18n();
   const { minFloor, maxFloor, flatMaxChars, noteMaxChars } = config.app.inside;
-  const set = <K extends keyof InsideForm>(k: K, v: InsideForm[K]) => onChange({ ...value, [k]: v });
+  const set = <K extends keyof InsideForm>(k: K, v: InsideForm[K]) =>
+    onChange({ ...value, [k]: v });
   const filled = insideOf(value);
   const bad = insideInvalid(value);
+  // Open once filled in (add again) or invalid; then the person's own toggling decides.
+  const [open, setOpen] = useState(!!filled);
   return (
-    <details className="field inside-fields" open={!!filled || undefined}>
+    <details
+      className="field inside-fields"
+      open={open || bad}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
       <summary className="field__label">{t('inside.title')}</summary>
       <div className="inside-fields__body">
         <div className="field-pair">
@@ -198,6 +214,7 @@ export function InsideFields({
             <input
               inputMode="numeric"
               value={value.floors}
+              aria-invalid={bad || undefined}
               onChange={(e) => set('floors', e.target.value.replace(/\D/g, '').slice(0, 3))}
             />
           </label>
@@ -261,7 +278,7 @@ export function InsideFields({
             />
           </label>
         </div>
-        {filled && (filled.floor != null || filled.side) && (
+        {filled && filled.floor != null && (
           <div className="inside inside--preview">
             <BuildingDrawing inside={filled} size={0.8} />
             <p className="inside__text">{insideText(filled, t)}</p>

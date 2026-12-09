@@ -118,7 +118,7 @@ export function cleanInside(
     out.floors = floors;
   }
   if (side) out.side = side;
-  if (from) out.from = from;
+  if (side && from) out.from = from;
   const flat = inside.flat?.trim();
   if (flat) {
     if (flat.length > cfg.flatMaxChars) throw new ApiError(400, 'invalid_input', 'inside.flat');
