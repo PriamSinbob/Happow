@@ -11,7 +11,7 @@ import { useMapTheme, type OwnLayerPaint } from '../mapTheme';
 import { headingAlong, pathLength, progress } from '../nav';
 import { sendThanks, thanked } from '../thanks';
 import { FlagNotice } from './EventMeta';
-import { glyphSvg, Icon } from './Icons';
+import { glyphSvg, Icon, MapsLabel } from './Icons';
 import { glyphOf } from '../pins';
 import { rasterStyle } from './MapView';
 
@@ -218,8 +218,9 @@ export function GoThere({
               href={navigationUrl(ev.point.lat, ev.point.lng)}
               target="_blank"
               rel="noreferrer"
+              aria-label={t('nav.googleMaps')}
             >
-              {t('nav.googleMaps')}
+              <MapsLabel word={t('nav.google')} />
             </a>
           )}
         </div>
@@ -266,23 +267,23 @@ export function ThanksButton({ eventId }: { eventId: string }) {
   );
 }
 
-/** On arrival: "I'm here", an explicit tap, never sent from location alone. */
+/**
+ * On arrival: "I'm here", an explicit tap, never sent from location alone. Icon-only, the same
+ * round button as in the event's answer row; ink once sent.
+ */
 export function HereButton({ eventId }: { eventId: string }) {
   const { t } = useI18n();
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
-  if (state === 'done')
-    return (
-      <p className="go__thanked" role="status">
-        <Icon name="check" size={16} />
-        {t('presence.imHereOn')}
-      </p>
-    );
+  const done = state === 'done';
   return (
     <button
       type="button"
-      className="btn"
+      className="btn going__btn going__btn--icon"
+      aria-label={t('presence.imHere')}
+      aria-pressed={done}
       disabled={state === 'sending'}
       onClick={async () => {
+        if (done) return;
         setState('sending');
         try {
           await setAttendance(eventId, 'here', true);
@@ -292,7 +293,7 @@ export function HereButton({ eventId }: { eventId: string }) {
         }
       }}
     >
-      <Icon name="pin" size={16} /> {t('presence.imHere')}
+      <Icon name="pinTarget" size={22} strokeWidth={1.6} />
     </button>
   );
 }

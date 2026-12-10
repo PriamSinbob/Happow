@@ -102,13 +102,13 @@ export function Going({
         {answer && (
           <button
             type="button"
-            className="btn going__btn"
+            className="btn going__btn going__btn--icon"
             aria-pressed={going}
+            aria-label={t('going.off')}
             onClick={() => toggle('going')}
             disabled={busy}
           >
-            <Icon name={going ? 'check' : 'plus'} size={16} />
-            {going ? t('going.on') : t('going.off')}
+            <Icon name="calendarCheck" size={22} />
           </button>
         )}
       </div>

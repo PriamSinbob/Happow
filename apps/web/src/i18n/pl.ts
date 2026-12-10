@@ -79,7 +79,6 @@ export const pl: Record<MessageKey, string> = {
   'ended.nearbyTitle': 'Teraz w pobliżu',
   'ended.nearbyNone': 'W pobliżu nic teraz nie trwa.',
   'going.off': 'Idę',
-  'going.on': 'Idę',
   'going.count': '{count}+ osób idzie',
   'going.fromLinks':
     '{count, plural, one {# osoba z Twojego linku idzie} few {# osoby z Twojego linku idą} many {# osób z Twojego linku idzie} other {# osoby z Twojego linku idą}}',
@@ -87,7 +86,6 @@ export const pl: Record<MessageKey, string> = {
   'presence.onway': '{count}+ w drodze',
   'presence.looking': '{count}+ ogląda',
   'presence.imHere': 'Jestem tu',
-  'presence.imHereOn': 'Jestem tu',
   'install.iosHint':
     'Dodaj Happow do ekranu początkowego: stuknij Udostępnij, potem „Do ekranu początkowego”.',
   'event.verified': 'źródło: {source} · sprawdzono {ago}',
@@ -585,6 +583,8 @@ export const pl: Record<MessageKey, string> = {
   'about.moderate': 'Moderacja',
   'nav.inApp': 'Trasa w Happow',
   'nav.googleMaps': 'Mapy Google',
+  // The brand name on the Google Maps button's face; the full name above is its spoken label.
+  'nav.google': 'Google',
   'nav.title': 'W drodze',
   'nav.locating': 'Ustalamy Twoją pozycję…',
   'nav.remaining':
