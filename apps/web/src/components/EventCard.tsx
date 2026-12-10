@@ -8,7 +8,7 @@ import { FollowStar, PerformerChips } from './Follow';
 import { CardUpdates } from './Posts';
 import { PartyNotice } from './OpenPlaceCard';
 import { InsideBlock } from './Inside';
-import { features } from '../features';
+import { useFeatures } from '../features';
 import type { OpenPlace } from '../places';
 import { en as RULE_KEYS } from '../i18n/en';
 
@@ -113,6 +113,7 @@ export function EventCard({
   onGo: () => void;
 }) {
   const { t, lang } = useI18n();
+  const follows = useFeatures().on('follows');
   const { running, when, price, distance, walk, categories } = useEventText(ev, now);
   const ended = Date.parse(ev.endAt) <= now.getTime();
 
@@ -168,7 +169,7 @@ export function EventCard({
       <RuleList ev={ev} />
       {ev.endEstimated && <p className="footnote">* {t('event.endEstimated')}</p>}
 
-      {ended && !onAgain && features.on('follows') && !!ev.performers?.length && (
+      {ended && !onAgain && follows && !!ev.performers?.length && (
         <p className="muted">{t('yesterday.followHint')}</p>
       )}
       <div className="event-card__actions">

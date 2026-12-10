@@ -27,7 +27,16 @@ export function usePastEvents(
         live &&
         setEvents((prev) =>
           prev.length === list.length &&
-          prev.every((e, i) => e.id === list[i]!.id && e.distanceM === list[i]!.distanceM)
+          prev.every((e, i) => {
+            const n = list[i]!;
+            return (
+              e.id === n.id &&
+              e.distanceM === n.distanceM &&
+              e.startAt === n.startAt &&
+              e.endAt === n.endAt &&
+              e.title === n.title
+            );
+          })
             ? prev
             : list,
         ),
