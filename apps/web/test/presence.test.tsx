@@ -121,8 +121,9 @@ describe('co-presence', () => {
     server(() => view({}, { here: true }));
     ui(<HereButton eventId="e-arrive" />);
     expect(calls).toHaveLength(0);
-    fireEvent.click(screen.getByRole('button', { name: "I'm here" }));
-    expect((await screen.findByRole('status')).textContent).toBe("I'm here");
+    const here = screen.getByRole('button', { name: "I'm here" });
+    fireEvent.click(here);
+    await waitFor(() => expect(here.getAttribute('aria-pressed')).toBe('true'));
     expect(calls[0]).toMatchObject({ path: 'attendance/set', body: { kind: 'here', on: true } });
   });
 });

@@ -4930,7 +4930,8 @@ a.row {
   height: 48px;
   border: 0;
   border-radius: 50%;
-  background: var(--error);
+  /* The strong error colour: --error is only a pale tint, the glyph vanished on it. */
+  background: var(--error-ink);
   color: var(--paper);
   box-shadow: var(--shadow-sm);
 }
