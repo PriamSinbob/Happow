@@ -373,10 +373,9 @@ export function placeEditRoutes({
         z.object({
           placeId: z.string().min(1).max(64),
           label: z.string().trim().min(1).max(d.labelMaxChars),
-          hours: z.string().trim().min(1).max(200),
+          hours,
         }),
       );
-      if (!parseOpeningHours(input.hours)) throw new ApiError(400, 'invalid_input', 'hours');
       await limit('place-change', user.id, 86_400, cfg.changesPerDayPerAccount);
       try {
         const id = await db.rpc<number>('deal_add', {

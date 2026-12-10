@@ -1152,4 +1152,6 @@ export const pl: Record<MessageKey, string> = {
   'deals.save': 'Dodaj promocję',
   'deals.remove': 'Usuń promocję „{label}”',
   'error.too_many_deals': 'To miejsce ma już najwięcej promocji, ile może. Najpierw usuń jedną.',
+  'mod.deals': 'Promocje dodane w tym tygodniu ({count})',
+  'mod.removeDeal': 'Usuń promocję',
 };

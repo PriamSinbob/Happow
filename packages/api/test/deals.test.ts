@@ -59,4 +59,17 @@ describe('deals', () => {
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ error: 'too_many_deals' });
   });
+
+  it('lets a moderator take a deal down', async () => {
+    const sb = supabase(
+      { deal_remove: (a) => ({ body: a.p_id === 7 && a.p_moderator === true }) },
+      { users: { 'mod-token': { id: 'u2', email: 'mod@example.org' } } },
+    );
+    const api = createApi(env, { config, fetch: sb.fetch, extractor: null });
+    const mod = (id: string, action: string) =>
+      api(req(`moderation/deals/${id}`, { token: 'mod-token', body: { action } }));
+    expect((await mod('7', 'reject')).status).toBe(200);
+    expect((await mod('8', 'reject')).status).toBe(404);
+    expect((await mod('x', 'reject')).status).toBe(404);
+  });
 });

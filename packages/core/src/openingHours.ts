@@ -179,8 +179,14 @@ export function nextOpening(
         if (!best || start < best[0]) best = [start, (w * 7 + d) * DAY_MIN + e];
       }
   if (!best) return null;
-  return {
-    start: new Date(floor + (best[0] - now) * 60_000),
-    end: new Date(floor + (best[1] - now) * 60_000),
+  // Up to a week ahead a clock change may fall between: shift to the wall-clock minute asked for.
+  const WEEK = 7 * DAY_MIN;
+  const exact = (wall: number) => {
+    const guess = new Date(floor + (wall - now) * 60_000);
+    const got = localMinute(guess, timeZone);
+    let diff = ((((wall % WEEK) - (got.day * DAY_MIN + got.minute)) % WEEK) + WEEK) % WEEK;
+    if (diff > WEEK / 2) diff -= WEEK;
+    return Math.abs(diff) <= 12 * 60 ? new Date(guess.getTime() + diff * 60_000) : guess;
   };
+  return { start: exact(best[0]), end: exact(best[1]) };
 }

@@ -109,3 +109,16 @@ describe('the next opening (deals ahead of time)', () => {
     expect(nextOpening(week, at(3, '18:00'), tz, 7)?.start).toEqual(at(10, '17:00'));
   });
 });
+
+describe('the next opening across a clock change', () => {
+  it('keeps the wall-clock time when the clocks go back in between', () => {
+    // Fri 23 Oct 2026 12:00 CEST; the clocks go back on Sun 25 Oct.
+    const next = nextOpening(
+      parseOpeningHours('Th 17:00-19:00')!,
+      new Date('2026-10-23T12:00:00+02:00'),
+      tz,
+      7,
+    );
+    expect(next?.start).toEqual(new Date('2026-10-29T17:00:00+01:00'));
+  });
+});

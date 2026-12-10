@@ -1113,6 +1113,8 @@ export const en = {
   'deals.save': 'Add the deal',
   'deals.remove': 'Remove the deal "{label}"',
   'error.too_many_deals': 'This place has as many deals as it can hold. Remove one first.',
+  'mod.deals': 'Deals added this week ({count})',
+  'mod.removeDeal': 'Remove the deal',
 } as const;
 
 export type MessageKey = keyof typeof en;

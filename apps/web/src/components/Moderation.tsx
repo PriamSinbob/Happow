@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { RecentDealRow } from '@happow/core';
 import { useAccount } from '../account';
 import { listCodeRequests, listSources, sourceLists } from '../admin';
 import { api, ApiError } from '../api';
@@ -80,6 +81,8 @@ interface Queue extends OrganiserQueue {
   trusted?: QueuedSubmission[];
   /** Places reported closed for good, and closed ones no moderator has looked at yet. */
   places?: ClosedPlace[];
+  /** Deals added in the last week (PLAN.md step 7). */
+  deals?: RecentDealRow[];
 }
 
 interface ClosedPlace {
@@ -192,6 +195,7 @@ export function Moderation({ onClose }: { onClose: () => void }) {
                 reports: s.queue.reports.filter((x) => `r:${x.event_id}` !== key),
                 trusted: s.queue.trusted?.filter((x) => `t:${x.id}` !== key),
                 places: s.queue.places?.filter((x) => `p:${x.id}` !== key),
+                deals: s.queue.deals?.filter((x) => `d:${x.id}` !== key),
               },
             }
           : s,
@@ -405,6 +409,34 @@ export function Moderation({ onClose }: { onClose: () => void }) {
                       onClick={() => act(path, 'reject', key)}
                     >
                       {t(p.closed ? 'mod.reopen' : 'mod.notClosed')}
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+        )}
+
+        {(queue.deals?.length ?? 0) > 0 && (
+          <section className="mod-section">
+            <h2>{t('mod.deals', { count: queue.deals!.length })}</h2>
+            {queue.deals!.map((d) => {
+              const key = `d:${d.id}`;
+              return (
+                <article key={d.id} className="mod-card">
+                  <div className="event-card__cats">{d.placeName}</div>
+                  <h3>{d.label}</h3>
+                  <p className="mod-card__meta">
+                    {d.hours} · {when(d.at)}
+                  </p>
+                  <div className="event-card__actions">
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={busy === key}
+                      onClick={() => act(`deals/${d.id}`, 'reject', key)}
+                    >
+                      {t('mod.removeDeal')}
                     </button>
                   </div>
                 </article>
