@@ -9,6 +9,7 @@ import { PartyNotice } from './OpenPlaceCard';
 import { InsideBlock } from './Inside';
 import { useFeatures } from '../features';
 import { isFamily, QuickLabels } from './Labels';
+import { ChainChips } from './Chains';
 import type { OpenPlace } from '../places';
 import { en as RULE_KEYS } from '../i18n/en';
 
@@ -91,7 +92,10 @@ export function EventCard({
   followed = false,
   party = null,
   onAgain,
+  onChain,
 }: {
+  /** Shows the chains the event is a stop of; a chip isolates one on the map (PLAN.md step 10). */
+  onChain?: (id: number) => void;
   /** An ended event the account added (Yesterday): "Do it again" copies it for a new date. */
   onAgain?: () => void;
   ev: NearbyEvent;
@@ -162,6 +166,7 @@ export function EventCard({
       </p>
       <InsideBlock inside={ev.inside} />
       <PerformerChips performers={ev.performers} />
+      {onChain && <ChainChips eventId={ev.id} onChain={onChain} />}
       <RuleList ev={ev} />
       {ev.endEstimated && <p className="footnote">* {t('event.endEstimated')}</p>}
 

@@ -47,6 +47,7 @@ export const API_ERROR_CODES = [
   'too_many_contacts',
   'too_many_members',
   'too_many_deals',
+  'too_many_chains',
   'already_claimed',
   'own_item',
   'reminder_refused',
@@ -97,6 +98,43 @@ export interface Prefill {
   entry: EntryType | null;
   /** Names as printed, one per line in the form. */
   performers: string[];
+}
+
+/** One stop of a chain (GET /api/chains/:id, PLAN.md step 10), in the chain's order. */
+export type ChainStopRow =
+  | {
+      type: 'event';
+      id: string;
+      title: string;
+      startAt: string;
+      endAt: string;
+      venue: string | null;
+      cancelled: boolean;
+      lat: number;
+      lng: number;
+    }
+  | {
+      type: 'place';
+      id: string;
+      title: string;
+      /** The matching OSM tag, as in PlaceRow. */
+      kind: string;
+      openingHours: string | null;
+      lat: number;
+      lng: number;
+    };
+
+export interface ChainRow {
+  id: number;
+  name: string;
+  stops: ChainStopRow[];
+}
+
+/** A chain in a list (GET /api/chains?event=, GET /api/me/chains): `stops` is how many. */
+export interface ChainSummaryRow {
+  id: number;
+  name: string;
+  stops: number;
 }
 
 /** A deal on a place (GET /api/places/deals, PLAN.md step 7); `hours` in opening_hours syntax. */

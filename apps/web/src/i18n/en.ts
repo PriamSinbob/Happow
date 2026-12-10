@@ -1115,6 +1115,23 @@ export const en = {
   'error.too_many_deals': 'This place has as many deals as it can hold. Remove one first.',
   'mod.deals': 'Deals added this week ({count})',
   'mod.removeDeal': 'Remove the deal',
+  'chains.show': 'Show the chain {name} on the map',
+  'chains.progress': '{done} of {all}',
+  'chains.next': 'Next: {title}',
+  'chains.toQueue': 'Rest into my evening',
+  'chains.finished': 'Every stop visited.',
+  'chains.nothingOpen': 'No stop is open any more today.',
+  'chains.title': 'Chains',
+  'chains.new': 'New chain',
+  'chains.edit': 'Change the chain',
+  'chains.name': 'Name',
+  'chains.nameHint': 'Gallery night on Ruska',
+  'chains.pickHint': 'Pick the stops in order, two to {max}: your events and places.',
+  'chains.save': 'Save the chain',
+  'chains.remove': 'Take the chain down',
+  'chains.none': 'No chains yet. Link your events and places into one evening.',
+  'chains.stops': '{count, plural, one {# stop} other {# stops}}',
+  'error.too_many_chains': 'You have as many chains as an account can hold. Take one down first.',
 } as const;
 
 export type MessageKey = keyof typeof en;

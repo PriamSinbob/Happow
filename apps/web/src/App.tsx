@@ -19,6 +19,7 @@ import {
   type HappowEvent,
   type LatLng,
   type NearbyEvent,
+  type ChainRow,
   type PlanView,
 } from '@happow/core';
 import { trackView } from './analytics';
@@ -76,6 +77,8 @@ import { MapAddButton } from './components/AddButton';
 import { EmptyArea, HostingFace } from './components/Hosting';
 import { FeatureOffer, Welcome } from './components/Welcome';
 import { AddDealSheet } from './components/Deals';
+import { ChainPanel } from './components/Chains';
+import { loadChain } from './chains';
 import { useDeals } from './deals';
 import { FollowedGroup, FollowedScreen, SearchPanel } from './components/Follow';
 import { useFollowMatches, useFollowSync } from './follows';
@@ -165,6 +168,20 @@ export function App() {
   usePlanSync();
   useFollowSync();
   const [queueDay, setQueueDay] = useState<string | null>(null);
+  // A chain isolated on the map (PLAN.md step 10).
+  const [chain, setChain] = useState<ChainRow | null>(null);
+  useEffect(() => {
+    if (!on('chains')) setChain(null);
+  }, [on]);
+  const openChain = useCallback((id: number) => {
+    loadChain(id).then(
+      (c) => {
+        setChain(c);
+        setCard(null);
+      },
+      () => {},
+    );
+  }, []);
   const closeGrid = useCallback(() => setGrid(null), []);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
@@ -358,15 +375,17 @@ export function App() {
   const invited = useAcceptedInvitations();
   // Private events you own or are invited to, from the API with your sign-in.
   const priv = usePrivateEvents();
+  // The evening queue opened from a chain on the full map reads your saved events too.
+  const queueAll = !!queueDay && planView.view === 'all';
   const myIds = useMemo(
-    () => [...(viewIds(myList, planView.view, invited) ?? [])],
-    [myList, planView.view, invited],
+    () => [...(viewIds(myList, queueAll ? 'saved' : planView.view, invited) ?? [])],
+    [myList, planView.view, invited, queueAll],
   );
   const known = useMemo(
     () => [...loaded.events, ...loaded.around, ...priv],
     [loaded.events, loaded.around, priv],
   );
-  const mine = useMyEvents(repo, myIds, searchCenter, known, inPlans);
+  const mine = useMyEvents(repo, myIds, searchCenter, known, inPlans || queueAll);
   // On the map, a view keeps the time line and the filters: "this evening" plus "my plans" shows
   // tonight's plans. Outside the reach they still show: they're yours.
   const shownNow = useCallback(
@@ -401,11 +420,16 @@ export function App() {
       const ids = new Set(base.map((e) => e.id));
       out = [...base, ...privOnMap.filter((e) => !ids.has(e.id))];
     }
+    // A chain picked on a card (PLAN.md step 10): only its stops.
+    if (chain) {
+      const ids = new Set(chain.stops.filter((s) => s.type === 'event').map((s) => s.id));
+      out = out.filter((e) => ids.has(e.id));
+    }
     // ★ on a followed artist's pin.
     return followedIds.size
       ? out.map((e) => (followedIds.has(e.id) ? { ...e, followed: true } : e))
       : out;
-  }, [lookingBack, pastAt, inPlans, mineOnMap, events, around, privOnMap, followedIds]);
+  }, [lookingBack, pastAt, inPlans, mineOnMap, events, around, privOnMap, followedIds, chain]);
   // Open places (restaurants, pubs, galleries) at the time looked at today: not on a day or month
   // of the line, not in "my plans", not with live-only on. An event at a place takes its pin.
   const showPlaces = !stepped && !inPlans && !liveOnly;
@@ -415,16 +439,20 @@ export function App() {
   const [dealPlace, setDealPlace] = useState<string | null>(null);
   const placesOnMap = useMemo(
     () =>
-      showPlaces
-        ? openPlaces(
-            allPlaces,
-            pinTime,
-            region.timezone,
-            searchCenter,
-            filters,
-            mapEvents.map((e) => e.point),
+      showPlaces && chain
+        ? openPlaces(allPlaces, pinTime, region.timezone, searchCenter, filters, []).filter((p) =>
+            chain.stops.some((s) => s.type === 'place' && s.id === p.id),
           )
-        : [],
+        : showPlaces
+          ? openPlaces(
+              allPlaces,
+              pinTime,
+              region.timezone,
+              searchCenter,
+              filters,
+              mapEvents.map((e) => e.point),
+            )
+          : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       showPlaces,
@@ -434,6 +462,7 @@ export function App() {
       filters.categories,
       filters.excluded,
       mapEvents,
+      chain,
     ],
   );
   const openPlace = placesOnMap.find((p) => p.id === openPlaceId) ?? null;
@@ -590,6 +619,7 @@ export function App() {
     !addGate &&
     !placeEdit &&
     !queueDay &&
+    !chain &&
     !needsTerms;
   useEffect(() => {
     if (!idle || offer) return;
@@ -1023,6 +1053,14 @@ export function App() {
               // Read again when a form or screen closes, so what was just added shows.
               key={route ? 'under' : 'top'}
               showGroups={on('groups')}
+              onChain={
+                on('chains')
+                  ? (id) => {
+                      setFace('find');
+                      openChain(id);
+                    }
+                  : undefined
+              }
               onAdd={(what) => startAdd(what)}
               onOpenEvent={openDetail}
               onShowPlace={(p) => {
@@ -1041,6 +1079,7 @@ export function App() {
         !loading &&
         !error &&
         !filtered &&
+        !chain &&
         mapEvents.length === 0 && (
           <EmptyArea bottom={timelineHeight} onAdd={() => startAdd('event')} />
         )}
@@ -1133,6 +1172,7 @@ export function App() {
               }}
               onDetails={() => openDetail(selected.id)}
               onGo={() => goThere(selected.id)}
+              onChain={on('chains') ? openChain : undefined}
               onAgain={
                 hosted.has(selected.id)
                   ? () => go({ name: 'add', again: hosted.get(selected.id)! })
@@ -1199,6 +1239,18 @@ export function App() {
               }}
               onClearFilters={filters.clear}
               onClose={clearCards}
+            />
+          </div>
+        ) : view === 'map' && chain ? (
+          <div className="sheet__card">
+            <ChainPanel
+              chain={chain}
+              now={now}
+              timeZone={region.timezone}
+              from={location.position ?? null}
+              onOpenEvent={openDetail}
+              onQueue={on('queue') ? setQueueDay : undefined}
+              onClose={() => setChain(null)}
             />
           </div>
         ) : (

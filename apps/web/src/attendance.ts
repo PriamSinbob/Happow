@@ -1,3 +1,4 @@
+import { markVisited } from './chains';
 import type { AttendanceSignal, AttendanceView } from '@happow/core';
 import { api, deviceId } from './api';
 import { accessToken } from './auth';
@@ -68,6 +69,8 @@ export async function setAttendance(
   on: boolean,
   forSeconds?: number,
 ): Promise<AttendanceView> {
+  // "I'm here" also visits the event in any chain it is a stop of (PLAN.md step 10).
+  if (kind === 'here' && on) markVisited(`event:${eventId}`);
   return api<AttendanceView>('attendance/set', {
     body: { deviceId: deviceId(), eventId, kind, on, token: arrivalToken(eventId), forSeconds },
     token: await accessToken().catch(() => null),
