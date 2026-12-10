@@ -5,6 +5,7 @@ import {
   lastRepeatDay,
   weeklyStarts,
   type EntryType,
+  type Inside,
   type Language,
   type LatLng,
   type Prefill,
@@ -21,6 +22,14 @@ import { useI18n } from '../i18n';
 import { takeShare } from '../share';
 import { Glyph, Icon } from './Icons';
 import { PinMap } from './PinMap';
+import {
+  EMPTY_INSIDE,
+  InsideFields,
+  insideFormOf,
+  insideInvalid,
+  insideOf,
+  type InsideForm,
+} from './Inside';
 import { PremiumMark, PremiumSheet } from './Premium';
 import { Screen } from './Screen';
 import { SignInSheet } from './SignIn';
@@ -49,6 +58,8 @@ interface Form {
   entry: EntryType | null;
   /** "Who's performing", one name per line or comma-separated. */
   performers: string;
+  /** Where inside the building: all optional. */
+  inside: InsideForm;
   terms: boolean;
 }
 
@@ -69,6 +80,7 @@ const EMPTY: Form = {
   family: false,
   entry: null,
   performers: '',
+  inside: EMPTY_INSIDE,
   terms: false,
 };
 
@@ -90,6 +102,7 @@ interface SentForm {
   family?: boolean | null;
   entry?: EntryType | null;
   performers?: string | null;
+  inside?: Inside | null;
 }
 
 /** Everything but the date and time, which the new event needs its own of. */
@@ -110,6 +123,7 @@ function copyOf(s: SentForm): Form {
     family: s.family === true,
     entry: s.entry ?? null,
     performers: s.performers ?? '',
+    inside: insideFormOf(s.inside),
   };
 }
 
@@ -152,6 +166,7 @@ function missing(f: Form): Set<keyof Form> {
   if (!f.point) m.add('point');
   if (f.isFree === null) m.add('isFree');
   if (f.isFree === false && f.amount && !(Number(f.amount.replace(',', '.')) >= 0)) m.add('amount');
+  if (insideInvalid(f.inside)) m.add('inside');
   if (!f.terms) m.add('terms');
   return m;
 }
@@ -606,6 +621,7 @@ export function AddEvent({
             family: form.family || null,
             entry,
             performers: form.performers.trim() || null,
+            inside: insideOf(form.inside),
           },
         },
       });
@@ -1073,6 +1089,7 @@ export function AddEvent({
                 {geo === 'notFound' ? t('add.notOnMap') : t('add.pinHint')}
               </span>
             </div>
+            <InsideFields value={form.inside} onChange={(v) => set('inside', v)} />
           </>
         )}
 

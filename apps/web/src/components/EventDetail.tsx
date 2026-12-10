@@ -26,6 +26,7 @@ import { FriendsLine, FriendsToggle, useFriends } from './FriendsLine';
 import { useOrganiser } from './OrganiserPanel';
 import { PrivatePanel } from './PrivatePanel';
 import { PartyNotice } from './OpenPlaceCard';
+import { InsideBlock } from './Inside';
 import { NotifyHint } from './NotifyHint';
 import type { OpenPlace } from '../places';
 
@@ -272,6 +273,7 @@ function DetailBody({
                 <span className="facts__sub">
                   {distance} · {walk}
                 </span>
+                <InsideBlock inside={ev.inside} />
               </div>
             </li>
           )}

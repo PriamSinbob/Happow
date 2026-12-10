@@ -1,5 +1,6 @@
 import {
   FLAG_REASONS,
+  type Inside,
   SOURCE_MISSING,
   type EventFlagReason,
   type EventStatus,
@@ -41,6 +42,8 @@ export interface EventRow {
   currency: string | null;
   is_free: boolean;
   rules: NearbyEvent['rules'];
+  /** Where inside the building; absent or null = not said. Stored as `rules.inside`. */
+  inside?: Inside | null;
   entry?: NearbyEvent['entry'];
   grace_min?: number | null;
   age_min?: number | null;
@@ -63,10 +66,24 @@ export interface EventRow {
 const num = (v: number | string | null) => (v === null ? null : Number(v));
 
 /**
+ * "Where inside" is stored in the event's `rules` jsonb under `inside` (so every reader carries
+ * it without new columns); the API lifts it out to the row's own `inside`, so `rules` keeps only
+ * its text rules. Rows without it come back unchanged.
+ */
+export function liftInside<T>(row: T): T {
+  if (!row || typeof row !== 'object') return row;
+  const rules = (row as { rules?: unknown }).rules;
+  if (!rules || typeof rules !== 'object' || !('inside' in rules)) return row;
+  const { inside, ...rest } = rules as Record<string, unknown>;
+  return { ...row, rules: rest, inside: inside ?? null };
+}
+
+/**
  * The app's event from its row. `distance_m` is set only where the answer was measured from a
  * point (the area snapshot's grid point is not the user): callers measure from where they are.
  */
-export function rowToEvent(r: EventRow): NearbyEvent {
+export function rowToEvent(row: EventRow): NearbyEvent {
+  const r = liftInside(row);
   return {
     id: r.id,
     title: r.title,
@@ -92,6 +109,7 @@ export function rowToEvent(r: EventRow): NearbyEvent {
     currency: r.currency,
     isFree: r.is_free,
     rules: r.rules ?? {},
+    ...(r.inside && { inside: r.inside }),
     entry: r.entry ?? null,
     graceMin: r.grace_min ?? null,
     ageMin: r.age_min ?? null,

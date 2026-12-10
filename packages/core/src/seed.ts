@@ -52,6 +52,7 @@ export function materializeSeed(
       currency: e.currency ?? null,
       isFree: e.isFree,
       rules: e.rules,
+      ...(e.inside && { inside: e.inside }),
       entry: e.entry ?? null,
       graceMin: null,
       ageMin: e.ageMin ?? null,

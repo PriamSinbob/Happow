@@ -6,6 +6,7 @@ import {
   futureStart,
   isAreaKey,
   isInBbox,
+  liftInside,
   monthStarts,
   type HappowConfig,
 } from '@happow/core';
@@ -93,7 +94,7 @@ export function areaRoutes({ config, db, now }: AreaDeps) {
     // Everyone's copy expires at the same step boundary, so caches and phones refresh together.
     const expires = from.getTime() + stepMinutes * 60_000;
     const maxAge = Math.max(15, Math.round((expires - t.getTime()) / 1000));
-    const events = await db.rpc<unknown>('events_area', {
+    const rows = await db.rpc<unknown>('events_area', {
       lat: key.lat,
       lng: key.lng,
       radius_m: key.radiusM + areaSlackM(key.lat, refresh),
@@ -101,6 +102,7 @@ export function areaRoutes({ config, db, now }: AreaDeps) {
       to_ts: to.toISOString(),
       max_events: refresh.areaMaxEvents,
     });
+    const events = Array.isArray(rows) ? rows.map(liftInside) : rows;
     const body = JSON.stringify({ from: from.toISOString(), to: to.toISOString(), events });
     return cached(req, body, { 'cache-control': `public, max-age=${maxAge}` });
   }
