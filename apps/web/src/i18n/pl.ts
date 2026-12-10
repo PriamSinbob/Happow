@@ -1186,4 +1186,24 @@ export const pl: Record<MessageKey, string> = {
   'seats.leftDoor':
     '{count, plural, one {# wolne miejsce dziś} few {# wolne miejsca dziś} many {# wolnych miejsc dziś} other {# wolnego miejsca dziś}} · wejście {price}',
   'error.not_tonight': 'Miejsca można udostępnić tylko w dniu wydarzenia, do jego końca.',
+  'help.peopleTitle': 'Przycisk pomocy',
+  'help.peopleHint':
+    'Do {max} osób, które też mają cię w kontaktach. Tylko one dostaną alert i tylko gdy naciśniesz przycisk pomocy.',
+  'help.noContacts':
+    'Nie masz jeszcze kontaktów, które też mają ciebie. Najpierw udostępnij swój link kontaktowy.',
+  'help.savePeople': 'Zapisz listę',
+  'help.button': 'Pomoc',
+  'help.title': 'Pomoc',
+  'help.call': 'Zadzwoń pod {number}',
+  'help.alertHint':
+    'Albo zaalarmuj osoby z listy: powiadomienie i migająca kropka na ich mapach tam, gdzie jesteś, przez {minutes} minut albo aż powiesz, że jesteś bezpieczny.',
+  'help.send':
+    '{count, plural, one {Zaalarmuj # osobę} few {Zaalarmuj # osoby} many {Zaalarmuj # osób} other {Zaalarmuj # osoby}}',
+  'help.on': 'Twój alert pomocy jest włączony do {time}',
+  'help.safe': 'Jestem bezpieczny',
+  'help.asked': '{name} prosi o pomoc od {time}',
+  'help.show': 'Pokaż',
+  'help.noLocation': 'Jeszcze bez lokalizacji',
+  'help.dot': '{name} prosi tu o pomoc',
+  'error.no_helpers': 'Najpierw wybierz w ustawieniach osoby do zaalarmowania.',
 };

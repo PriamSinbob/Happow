@@ -1,3 +1,5 @@
+import type { HelpPersonRow } from '@happow/core';
+import { HelpPeople } from './Help';
 import { useState, type ReactNode } from 'react';
 import { can } from '@happow/core';
 import { useAccount } from '../account';
@@ -29,7 +31,10 @@ export function About({
   onAddAgain,
   onWelcome,
   showGroups = true,
+  onHelpPeople,
 }: {
+  /** The help list (PLAN.md step 12); absent while the help button is off or signed out. */
+  onHelpPeople?: (people: HelpPersonRow[]) => void;
   /** Shows the welcome again; with it, the feature switches are listed (PLAN.md step 5). */
   onWelcome?: () => void;
   /** The groups feature's switch. The atlas keeps its bar either way: it clears what was kept. */
@@ -161,6 +166,15 @@ export function About({
           <section className="about__group">
             <h2 className="about__label">{t('features.title')}</h2>
             <FeatureSwitches onWelcome={onWelcome} />
+          </section>
+        )}
+
+        {onHelpPeople && (
+          <section className="about__group">
+            <h2 className="about__label">{t('help.peopleTitle')}</h2>
+            <div className="about__card">
+              <HelpPeople onChange={onHelpPeople} />
+            </div>
           </section>
         )}
 
