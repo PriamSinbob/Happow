@@ -173,7 +173,10 @@ describe('contacts and invitations', () => {
       }),
     );
     expect(await people.json()).toEqual({ invited: 2 });
-    expect(b.call('invite_people')[0]!.args).toMatchObject({ p_groups: [3], p_max: 200 });
+    expect(b.call('invite_people')[0]!.args).toMatchObject({
+      p_groups: [3],
+      p_max: config.app.private.maxInvitationsPerEvent,
+    });
     const link = (await (
       await b.api(
         req('private/p1/invite', { token: 'user-token', body: { link: true, label: 'Zosia' } }),

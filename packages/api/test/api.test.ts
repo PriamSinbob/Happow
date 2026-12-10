@@ -303,7 +303,12 @@ describe('autofill quota', () => {
   it('uses the account limit once the promotion is over', async () => {
     const after = { ...autofillOn, plans: { ...autofillOn.plans, earlyAccess: null } };
     const web = backend({
-      rpc: { ...allow, usage_get: () => ({ body: { events: 0, autofills: 5 } }) },
+      rpc: {
+        ...allow,
+        usage_get: () => ({
+          body: { events: 0, autofills: config.plans.plans.account['autofill.perMonth'] },
+        }),
+      },
       pages,
     });
     const api = createApi(env, { config: after, fetch: web.fetch, now, geocoder, extractor: null });
