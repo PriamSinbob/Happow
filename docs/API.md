@@ -130,6 +130,7 @@ Push is web push only today; native push is the first server task of the native 
 | `POST /api/me/follows {items}`, `GET/PUT /api/me/follows/alerts`                 | Follows synced; new-date alerts (premium)                                                                                               |
 | `GET/POST/DELETE /api/me/feeds[/:id]`                                            | The account's iCal feeds                                                                                                                |
 | `GET /api/me/claims`, `GET /api/me/events`                                       | Organiser claims and own events                                                                                                         |
+| `GET /api/area?…&past=1`                                                         | Yesterday (PLAN.md step 6): the `yesterday.hours` before now, ended events included, cached like a range; not with `range`              |
 | `GET /api/me/places`                                                             | `{places: [{id, name, kind, address, lat, lng, added, action, at}]}`: up to 100 places you added or edited, newest first (hosting face) |
 
 **Plans.** `planSource` says where the plan comes from: `account`, `early_access` (the ended promotion), `early_user` (created before `plans.earlyUsers.before`: premium with no end, `planEndsAt` null), `manual`, `trial`, `purchase` or `contribution`. Clients show an unknown source as the plan alone.

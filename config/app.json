@@ -360,6 +360,7 @@
     "endedNearbyMax": 5,
     "endedLabel": { "pl": "Zakończone", "en": "Ended" }
   },
+  "yesterday": { "hours": 24 },
   "onboarding": {
     "on": [],
     "offers": [

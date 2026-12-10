@@ -51,6 +51,8 @@ interface Props {
   pinMode: PinMode;
   /** Events with an update not seen yet: their pins carry the red "!". */
   unread?: ReadonlySet<string>;
+  /** Looking back (pinMode 'past'): the events you went to, drawn solid. */
+  went?: ReadonlySet<string>;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   /** Open places (restaurants, pubs, galleries), drawn under the events from `places.minZoom` in. */
@@ -680,11 +682,13 @@ export function MapView(props: Props) {
         selectedId: props.selectedId,
         mode: props.pinMode,
         unread: props.unread,
+        went: props.went,
       }),
     );
   }, [
     props.events,
     props.unread,
+    props.went,
     props.selectedId,
     props.now,
     props.center,

@@ -36,6 +36,8 @@ import { useRoute } from './hooks/useHashRoute';
 import { useRadius } from './hooks/useRadius';
 import { useMyEvents } from './hooks/useMyEvents';
 import { useOpenEvent } from './hooks/useOpenEvent';
+import { loadMyEvents } from './organiser';
+import { usePastEvents } from './hooks/usePastEvents';
 import { invitations, useAcceptedInvitations } from './invitations';
 import { isPrivate, refreshPrivate, usePrivateEvents, usePrivateSync } from './private';
 import { ContactLinkSheet, GroupJoinSheet } from './components/Contacts';
@@ -274,7 +276,23 @@ export function App() {
     [future, futureFrom, days, future ? 0 : now],
   );
   const pinTime = stepped ? now : (at ?? now);
-  const pinMode: PinMode = stepped ? (day === null ? 'range' : 'day') : 'time';
+  // Yesterday (PLAN.md step 6): Today's line also runs back; a time before now shows what was on
+  // then, ended pins hollow and the ones you went to solid.
+  const backMs =
+    on('yesterday') && !stepped && !inPlans ? config.app.yesterday.hours * 3_600_000 : 0;
+  const lookingBack = backMs > 0 && at !== null && at.getTime() < now.getTime();
+  const pastAll = usePastEvents(repo, searchCenter, radius, backMs > 0, clock);
+  useEffect(() => {
+    // Switched off (or another range) while looking back: back to now.
+    if (!backMs && at && at.getTime() < Date.now()) setAt(null);
+  }, [backMs, at]);
+  const pinMode: PinMode = lookingBack
+    ? 'past'
+    : stepped
+      ? day === null
+        ? 'range'
+        : 'day'
+      : 'time';
   const visible = useCallback(
     (e: NearbyEvent) => {
       if (liveOnly) return isRunning(e, now);
@@ -294,6 +312,22 @@ export function App() {
   const events = useMemo(
     () => flagged(familyEvents.filter(visible)),
     [flagged, familyEvents, visible],
+  );
+  const pastAt = useMemo(() => {
+    if (!lookingBack) return [];
+    const t = at!.getTime();
+    return flagged(
+      familyOnly(
+        pastAll.filter(
+          (e) =>
+            matchesFilters(e, filters) && Date.parse(e.startAt) <= t && Date.parse(e.endAt) > t,
+        ),
+      ),
+    );
+  }, [lookingBack, at, pastAll, filters, familyOnly, flagged]);
+  const went = useMemo(
+    () => new Set(pastAt.filter((e) => plans.isGoing(e.id)).map((e) => e.id)),
+    [pastAt],
   );
   const around = useMemo(
     () => flagged(familyAround.filter(visible)),
@@ -339,6 +373,7 @@ export function App() {
   // The map shows the reach and everything loaded beyond it, as pins everywhere (the nearest
   // off-screen ones as edge dots).
   const mapEvents = useMemo(() => {
+    if (lookingBack) return pastAt;
     const base = inPlans ? mineOnMap : [...events, ...around];
     const ids = new Set(base.map((e) => e.id));
     const out = [...base, ...privOnMap.filter((e) => !ids.has(e.id))];
@@ -346,7 +381,7 @@ export function App() {
     return followedIds.size
       ? out.map((e) => (followedIds.has(e.id) ? { ...e, followed: true } : e))
       : out;
-  }, [inPlans, mineOnMap, events, around, privOnMap, followedIds]);
+  }, [lookingBack, pastAt, inPlans, mineOnMap, events, around, privOnMap, followedIds]);
   // Open places (restaurants, pubs, galleries) at the time looked at today: not on a day or month
   // of the line, not in "my plans", not with live-only on. An event at a place takes its pin.
   const showPlaces = !stepped && !inPlans && !liveOnly;
@@ -416,8 +451,14 @@ export function App() {
   );
 
   const all = useMemo(
-    () => [...events, ...around, ...(inPlans ? mineOnMap : []), ...privOnMap],
-    [events, around, inPlans, mineOnMap, privOnMap],
+    () => [
+      ...events,
+      ...around,
+      ...(inPlans ? mineOnMap : []),
+      ...privOnMap,
+      ...pastAt.filter((e) => !events.some((x) => x.id === e.id)),
+    ],
+    [events, around, inPlans, mineOnMap, privOnMap, pastAt],
   );
   const selected = all.find((e) => e.id === selectedId) ?? null;
   // A pin with several events at one place lists them; ids that left the results drop out.
@@ -434,6 +475,32 @@ export function App() {
   const filtered = filters.activeCount > 0;
   const [route, go] = useRoute();
   const { needsTerms, status: accountStatus, member } = useAccount();
+  // Yesterday's "Do it again": the account's own added events (the last 30 days) by event id,
+  // with the submission the add form copies. Everyone else follows the artist instead.
+  const yesterdayOn = on('yesterday');
+  const [hosted, setHosted] = useState<ReadonlyMap<string, string>>(new Map());
+  useEffect(() => {
+    if (!member || !yesterdayOn) {
+      setHosted(new Map());
+      return;
+    }
+    let live = true;
+    loadMyEvents().then(
+      (list) =>
+        live &&
+        setHosted(
+          new Map(
+            list
+              .filter((e) => (e.role === 'owner' || e.role === 'organiser') && e.submissionId)
+              .map((e) => [e.id, e.submissionId!]),
+          ),
+        ),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [member, yesterdayOn]);
   // Adding and correcting need the activated account: signed out or still waiting for the code,
   // the sign-in sheet comes first (waiting, it opens on the code).
   const needsSignIn = accountStatus === 'signedOut' || accountStatus === 'pending';
@@ -684,6 +751,7 @@ export function App() {
           unread={unread}
           now={pinTime}
           pinMode={pinMode}
+          went={went}
           // A pin with several events is selected through any one of them.
           selectedId={selectedId ?? placeIds?.[0] ?? null}
           // A tap on the bare map (null) closes whatever card is open.
@@ -1032,6 +1100,11 @@ export function App() {
               }}
               onDetails={() => openDetail(selected.id)}
               onGo={() => goThere(selected.id)}
+              onAgain={
+                hosted.has(selected.id)
+                  ? () => go({ name: 'add', again: hosted.get(selected.id)! })
+                  : undefined
+              }
             />
           </div>
         ) : view === 'map' && openPlace ? (
@@ -1131,6 +1204,8 @@ export function App() {
             if (d !== null) setLiveOnly(false);
           }}
           events={future ? overview.events : loaded.events}
+          backMs={backMs}
+          past={pastAll}
         />
       </div>
 

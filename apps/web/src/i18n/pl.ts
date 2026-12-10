@@ -1141,4 +1141,7 @@ export const pl: Record<MessageKey, string> = {
   'feature.dice.hint': 'Rzuć kostką, by znaleźć coś do zrobienia w pobliżu.',
   'feature.queue': 'Plan wieczoru',
   'feature.queue.hint': 'Ułóż zapisane wydarzenia dnia po kolei, z dojściami między nimi.',
+  'timeline.yesterday': 'Wczoraj',
+  'yesterday.again': 'Zrób to jeszcze raz',
+  'yesterday.followHint': 'Obserwuj artystów powyżej, by wiedzieć, kiedy wrócą.',
 };

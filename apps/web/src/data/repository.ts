@@ -11,6 +11,11 @@ export interface EventRepository {
    * hidden and unknown ids are left out.
    */
   byIds(ids: readonly string[], from: LatLng, signal?: AbortSignal): Promise<NearbyEvent[]>;
+  /**
+   * Yesterday (PLAN.md step 6): the events of the hours before now within `radiusM`, ended ones
+   * included. Absent where there is no backend.
+   */
+  past?(center: LatLng, radiusM: number, signal?: AbortSignal): Promise<NearbyEvent[]>;
   /** Matching events around the user counted per density cell (hotspot, chevrons, guidance). */
   density(query: DensityQuery, signal?: AbortSignal): Promise<DensityCluster[]>;
   /** "Added by" on a community event: only while its adder has the credit on. */

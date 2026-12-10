@@ -39,6 +39,13 @@ interface Props {
   onDay: (day: number | null) => void;
   /** Events in reach, for the histogram. */
   events: Span[];
+  /**
+   * Yesterday (PLAN.md step 6): Today's line also runs this far back from now, with the ended
+   * events' bars hollow; 0 = from now only.
+   */
+  backMs?: number;
+  /** Ended events in reach, for the bars before now. */
+  past?: Span[];
 }
 
 const { snapNowMin, stepMin, binMin, carryOverMin } = config.app.timeline;
@@ -80,9 +87,12 @@ export function TimeLine(p: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [future, days, future ? fromMs : p.now, p.timeZone],
   );
-  const span = Math.max(1, end.getTime() - p.now.getTime());
+  // The line's start: now, or earlier when it runs back (Today only).
+  const back = days ? 0 : (p.backMs ?? 0);
+  const origin = new Date(p.now.getTime() - back);
+  const span = Math.max(1, end.getTime() - origin.getTime());
   const xw = Math.max(40, width - 2 * PAD);
-  const xOfTime = (d: Date) => PAD + ((d.getTime() - p.now.getTime()) / span) * xw;
+  const xOfTime = (d: Date) => PAD + ((d.getTime() - origin.getTime()) / span) * xw;
   const dayW = days ? xw / days : 0;
 
   const bins = useMemo(
@@ -101,7 +111,12 @@ export function TimeLine(p: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [p.events, future, days, starts, p.now.getTime(), end.getTime()],
   );
-  const peak = Math.max(1, ...bins);
+  const pastBins = useMemo(
+    () => (back ? timeBins(p.past ?? [], origin, p.now, binMin) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [p.past, back, p.now.getTime()],
+  );
+  const peak = Math.max(1, ...bins, ...pastBins);
 
   // The axis counts hours the way the language's clock does (19 in Polish, 7 in English), so it
   // agrees with the times on the thumb, the cards and the list. Bare numerals: no AM/PM here.
@@ -155,7 +170,7 @@ export function TimeLine(p: Props) {
   const hours: Date[] = [];
   if (!days) {
     const h = 3_600_000;
-    for (let at = Math.ceil(p.now.getTime() / h) * h; at <= end.getTime() + 1; at += h)
+    for (let at = Math.ceil(origin.getTime() / h) * h; at <= end.getTime() + 1; at += h)
       hours.push(new Date(at));
   }
   const hourEvery = Math.max(1, Math.ceil(22 / (xw / Math.max(1, span / 3_600_000))));
@@ -166,6 +181,7 @@ export function TimeLine(p: Props) {
       : PAD + (p.day + 0.5) * dayW
     : xOfTime(p.at ?? p.now);
   const atNow = days ? p.day === null : p.at === null;
+  const atPast = !days && p.at !== null && p.at < p.now;
   // The future has no end: its whole range and its last step read "from this date on".
   const label = future
     ? p.day === null
@@ -179,7 +195,9 @@ export function TimeLine(p: Props) {
         : p.day === 0
           ? t('window.today')
           : dayFmt.format(starts[p.day]!)
-      : timeFmt.format(p.at ?? p.now);
+      : atPast && dateFmt.format(p.at!) !== dateFmt.format(p.now)
+        ? `${t('timeline.yesterday')} ${timeFmt.format(p.at!)}`
+        : timeFmt.format(p.at ?? p.now);
 
   const pillHalf = Math.max(36, label.length * 3.8 + 14);
 
@@ -190,8 +208,8 @@ export function TimeLine(p: Props) {
       p.onDay(Math.max(0, Math.min(days - 1, Math.floor(x / dayW))));
       return;
     }
-    const at = new Date(p.now.getTime() + (x / xw) * span);
-    const snapped = snapTime(at, p.now, end, { snapNowMin, stepMin });
+    const at = new Date(origin.getTime() + (x / xw) * span);
+    const snapped = snapTime(at, p.now, end, { snapNowMin, stepMin }, origin);
     p.onAt(snapped.getTime() === p.now.getTime() ? null : snapped);
   };
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -221,6 +239,7 @@ export function TimeLine(p: Props) {
           p.now,
           end,
           { snapNowMin, stepMin },
+          origin,
         );
         p.onAt(next.getTime() === p.now.getTime() ? null : next);
       }
@@ -266,6 +285,30 @@ export function TimeLine(p: Props) {
       >
         <svg width={width} height={78} aria-hidden>
           <line className="timeline__line" x1={PAD} x2={PAD + xw} y1={TRACK_Y} y2={TRACK_Y} />
+          {pastBins.map((n, i) => {
+            const w = (binMin * 60_000 * xw) / span;
+            const h = (n / peak) * BAR_MAX;
+            return (
+              <rect
+                key={`past-${i}`}
+                className="timeline__bar is-past"
+                x={PAD + i * w + 1}
+                y={TRACK_Y - 3 - h}
+                width={Math.max(2, w - 2)}
+                height={h}
+                rx={1.5}
+              />
+            );
+          })}
+          {back > 0 && (
+            <line
+              className="timeline__now"
+              x1={xOfTime(p.now)}
+              x2={xOfTime(p.now)}
+              y1={TRACK_Y - BAR_MAX - 4}
+              y2={TRACK_Y + 7}
+            />
+          )}
           {bins.map((n, i) => {
             const w = days ? dayW : (binMin * 60_000 * xw) / span;
             const h = (n / peak) * BAR_MAX;
@@ -274,7 +317,7 @@ export function TimeLine(p: Props) {
               <rect
                 key={i}
                 className={`timeline__bar${active ? ' is-active' : ''}`}
-                x={PAD + i * w + 1}
+                x={(days ? PAD : xOfTime(p.now)) + i * w + 1}
                 y={TRACK_Y - 3 - h}
                 width={Math.max(2, w - 2)}
                 height={h}

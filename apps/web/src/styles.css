@@ -4740,3 +4740,17 @@ a.row {
   height: 22px;
   accent-color: var(--ink);
 }
+
+/* Yesterday (PLAN.md step 6): the ended hours' bars are hollow; a thin mark stands at now. */
+.timeline__bar.is-past {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+.timeline__now {
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  opacity: 0.5;
+}

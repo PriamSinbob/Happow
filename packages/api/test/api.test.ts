@@ -690,6 +690,21 @@ describe('GET /api/area', () => {
     expect((await createApi({}, { now: at })(get('lat=51.1&lng=17.05&r=5000'))).status).toBe(503);
   });
 
+  it('serves the hours before now with past=1 (Yesterday), never with a range', async () => {
+    const web = backend({ rpc: { events_area: () => ({ body: rows }) } });
+    const api = createApi(env, { config, fetch: web.fetch, now: at });
+    const past = await api(get('lat=51.1&lng=17.05&r=5000&past=1'));
+    expect(past.status).toBe(200);
+    // From `yesterday.hours` before the 30-minute step to its end, so what just ended is in it.
+    expect(web.calls.find((c) => c.name === 'events_area')!.args).toMatchObject({
+      from_ts: new Date(
+        Date.parse('2026-10-20T20:00:00Z') - config.app.yesterday.hours * 3_600_000,
+      ).toISOString(),
+      to_ts: '2026-10-20T20:30:00.000Z',
+    });
+    expect((await api(get('lat=51.1&lng=17.05&r=5000&past=1&range=later'))).status).toBe(400);
+  });
+
   it('serves the 14-day range to local midnight across the DST change, for 30 minutes', async () => {
     const web = backend({ rpc: { events_area: () => ({ body: rows }) } });
     const api = createApi(env, { config, fetch: web.fetch, now: at });

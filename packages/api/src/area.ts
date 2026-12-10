@@ -50,6 +50,9 @@ export function areaRoutes({ config, db, now }: AreaDeps) {
   }
 
   /**
+   * With `past=1` instead of a range: the `yesterday.hours` before now, ended events included
+   * (Yesterday, PLAN.md step 6), cached like a range.
+   *
    * GET /api/area?lat&lng&r[&range] → every listed event within r of a grid point for the next
    * hours, or with `range` (a multi-day time window) up to the end of that window's last day; the
    * future window reads from its first day on, with no end, or one `step` of it (a month). The response is public and expires at the end of its step (5 min; 30 min for a
@@ -64,9 +67,12 @@ export function areaRoutes({ config, db, now }: AreaDeps) {
     const range = rangeId === null ? null : config.app.timeWindows.find((w) => w.id === rangeId);
     if (range !== null && !(range && ('days' in range || 'afterDays' in range)))
       throw new ApiError(400, 'invalid_input', 'range');
+    // Yesterday (PLAN.md step 6): the hours before now, ended events included.
+    const past = u.searchParams.get('past') === '1';
+    if (past && range !== null) throw new ApiError(400, 'invalid_input', 'past');
 
     const t = now();
-    const stepMinutes = range ? refresh.longCacheMinutes : refresh.dataMinutes;
+    const stepMinutes = range || past ? refresh.longCacheMinutes : refresh.dataMinutes;
     const from = areaFrom(t, stepMinutes);
     // The future window starts after the day windows and has no end.
     const future = range && 'afterDays' in range ? range : null;
@@ -83,14 +89,21 @@ export function areaRoutes({ config, db, now }: AreaDeps) {
           future.months,
         )
       : [];
-    const since = future ? steps[step ?? 0]! : from;
-    const to = future
-      ? step === null || step === future.months
-        ? FAR_FUTURE
-        : new Date(steps[step + 1]!.getTime() - 1)
-      : range && 'days' in range
-        ? daysBounds(t, region.timezone, range.days).end
-        : new Date(from.getTime() + refresh.areaHours * 3_600_000);
+    const since = past
+      ? new Date(from.getTime() - config.app.yesterday.hours * 3_600_000)
+      : future
+        ? steps[step ?? 0]!
+        : from;
+    // The past reaches the end of its step, so what ended a moment ago is in it too.
+    const to = past
+      ? new Date(from.getTime() + stepMinutes * 60_000)
+      : future
+        ? step === null || step === future.months
+          ? FAR_FUTURE
+          : new Date(steps[step + 1]!.getTime() - 1)
+        : range && 'days' in range
+          ? daysBounds(t, region.timezone, range.days).end
+          : new Date(from.getTime() + refresh.areaHours * 3_600_000);
     // Everyone's copy expires at the same step boundary, so caches and phones refresh together.
     const expires = from.getTime() + stepMinutes * 60_000;
     const maxAge = Math.max(15, Math.round((expires - t.getTime()) / 1000));
