@@ -366,9 +366,7 @@ export function AddEvent({
   const privateUsage = me?.usage.private;
   const privateLeft = privateUsage ? Math.max(0, privateUsage.limit - privateUsage.used) : null;
   const canPrivate =
-    !!me?.entitlements['private.create'] &&
-    !me?.privateBlocked &&
-    (privateOffered || !!place || !!again);
+    !!me?.entitlements['private.create'] && !me?.privateBlocked && (privateOffered || !!place);
   // Never sent as private where the account can't have one (no allowance left, or stopped).
   const isPrivate = wantPrivate && canPrivate && privateLeft !== 0;
   const { recurring } = submissions;

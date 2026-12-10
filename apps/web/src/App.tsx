@@ -128,8 +128,13 @@ export function App() {
   const { t, lang } = useI18n();
   const repo = useMemo(createRepository, []);
   const location = useGeolocation(region);
+  // The feature switches (PLAN.md step 5): what is off neither shows nor records.
+  const { on } = useFeatures();
   // The local atlas: on this device only; a "from here" point is never recorded.
-  const atlas = useAtlas(location.status === 'ok' ? location.position : null, location.accuracy);
+  const atlas = useAtlas(
+    on('atlas') && location.status === 'ok' ? location.position : null,
+    location.accuracy,
+  );
   const [radius, setRadius] = useRadius();
   const [previewRadius, setPreviewRadius] = useState<number | null>(null);
   const [view, setView] = useState<View>('map');
@@ -190,7 +195,7 @@ export function App() {
   const [point, setPoint] = useState<LatLng | null>(null);
   const searchCenter = point ?? userCenter;
   // Followed artists: matches on open and hourly; their events get the ★.
-  const followMatches = useFollowMatches(searchCenter);
+  const followMatches = useFollowMatches(searchCenter, on('follows'));
   const followedIds = useMemo(
     () => new Set(followMatches.matches.map((m) => m.id)),
     [followMatches.matches],
@@ -457,7 +462,6 @@ export function App() {
   };
   // PLAN.md step 5: the switches, the welcome on a new device's first open, and at most one
   // feature offer per visit, once the map is idle (no screen, form or card over it).
-  const { on } = useFeatures();
   const [welcome, setWelcome] = useState(() => !features.welcomed() && route === null);
   const [offer, setOffer] = useState<ReturnType<typeof features.due>>(null);
   // The finding face takes over whenever its list or a card opens (dice, a search hit, a place
@@ -468,15 +472,6 @@ export function App() {
       storage.set('face', 'find');
     }
   }, [card, view]);
-  const idle = route === null && !card && !welcome && !addChoice && view === 'map';
-  useEffect(() => {
-    if (!idle || offer) return;
-    const due = features.due();
-    if (!due) return;
-    // A moment after the map settles, not over the first look.
-    const timer = window.setTimeout(() => setOffer(due), 4000);
-    return () => window.clearTimeout(timer);
-  }, [idle, offer]);
   const [addGate, setAddGate] = useState<{ what: 'event' | 'place'; at?: string } | null>(null);
   // A private event at a place: the place it was started from, for the add form.
   const [eventPlace, setEventPlace] = useState<{
@@ -487,6 +482,28 @@ export function App() {
   } | null>(null);
   // Correcting the open place; signed out, sign-in first.
   const [placeEdit, setPlaceEdit] = useState<'edit' | 'signIn' | null>(null);
+  // Idle: the finding face's bare map, with no screen, sheet, grid, form or card over it.
+  const idle =
+    route === null &&
+    !card &&
+    !welcome &&
+    !addChoice &&
+    view === 'map' &&
+    face === 'find' &&
+    !settingsOpen &&
+    !grid &&
+    !addGate &&
+    !placeEdit &&
+    !queueDay &&
+    !needsTerms;
+  useEffect(() => {
+    if (!idle || offer) return;
+    const due = features.due();
+    if (!due) return;
+    // A moment after the map settles, not over the first look.
+    const timer = window.setTimeout(() => setOffer(due), 4000);
+    return () => window.clearTimeout(timer);
+  }, [idle, offer]);
   const detailId = route?.name === 'event' ? route.id : null;
   const goId = route?.name === 'go' ? route.id : null;
   const diceEvents = useMemo(
@@ -1163,14 +1180,16 @@ export function App() {
           now={clock}
           refresh={(id, from) => repo.byId(id, from)}
           onArrive={(id, point) => {
-            atlas.arrive(id, point);
+            if (on('atlas')) atlas.arrive(id, point);
             countEvent(id, 'arrival');
           }}
           onClose={close}
         />
       )}
       {welcome && <Welcome onDone={() => setWelcome(false)} />}
-      {offer && idle && <FeatureOffer feature={offer} onClose={() => setOffer(null)} />}
+      {offer && idle && !on(offer) && (
+        <FeatureOffer feature={offer} onClose={() => setOffer(null)} />
+      )}
       {route?.name === 'add' && (
         <AddEvent
           key={route.again ?? route.place ?? 'new'}
@@ -1217,7 +1236,6 @@ export function App() {
             close();
             setWelcome(true);
           }}
-          showAtlas={on('atlas')}
           showGroups={on('groups')}
         />
       )}

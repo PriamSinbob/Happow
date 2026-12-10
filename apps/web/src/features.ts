@@ -10,7 +10,16 @@ import { storage } from './storage';
  * visit at most, by the number of app opens (`onboarding.offers`). A device that used Happow
  * before this existed keeps everything on and skips the welcome. Every feature has a switch in
  * settings, so nothing is hidden for good.
+ *
+ * Until `initFeatures` runs (main.tsx does, first) every feature reads as on: tests, embeds and
+ * other entry points keep the whole app.
  */
+
+/**
+ * The features built so far: only these are offered and get a switch. Each step of PLAN.md that
+ * builds one adds it here.
+ */
+export const BUILT: readonly Feature[] = ['groups', 'follows', 'atlas', 'dice', 'queue'];
 
 interface State {
   on: Record<string, boolean>;
@@ -22,6 +31,7 @@ interface State {
 const KEY = 'onboarding';
 let state: State | null = null;
 let offeredThisVisit = false;
+let started = false;
 const listeners = new Set<() => void>();
 
 function hadHappow(): boolean {
@@ -62,27 +72,39 @@ function write(next: State) {
 
 /** Once per page load, before anything else writes to storage: counts the open. */
 export function initFeatures() {
+  started = true;
   const s = read();
   write({ ...s, opens: s.opens + 1 });
 }
 
 export const features = {
-  on: (f: Feature) => read().on[f] ?? false,
+  on: (f: Feature) => !started || (read().on[f] ?? false),
+  /** A switch in settings; it also answers the feature's offer, so a choice is never asked again. */
   set(f: Feature, on: boolean) {
     const s = read();
-    write({ ...s, on: { ...s.on, [f]: on } });
+    write({
+      ...s,
+      on: { ...s.on, [f]: on },
+      offered: s.offered.includes(f) ? s.offered : [...s.offered, f],
+    });
   },
-  welcomed: () => read().welcomed,
+  welcomed: () => !started || read().welcomed,
   setWelcomed(welcomed: boolean) {
     write({ ...read(), welcomed });
   },
   /** The offer due on this visit, if any: one per visit, never on the welcome's visit. */
   due(): Feature | null {
     const s = read();
-    if (offeredThisVisit || !s.welcomed) return null;
+    if (!started || offeredThisVisit || !s.welcomed) return null;
     const o = [...config.app.onboarding.offers]
       .sort((a, b) => a.afterOpens - b.afterOpens)
-      .find((o) => s.opens >= o.afterOpens && !s.offered.includes(o.feature) && !s.on[o.feature]);
+      .find(
+        (o) =>
+          BUILT.includes(o.feature) &&
+          s.opens >= o.afterOpens &&
+          !s.offered.includes(o.feature) &&
+          !s.on[o.feature],
+      );
     return o?.feature ?? null;
   },
   /** The offer was shown: accepted turns the feature on; either way it is not offered again. */
@@ -105,5 +127,5 @@ function subscribe(l: () => void) {
 /** The switches, live: a change in settings shows or hides the feature at once. */
 export function useFeatures() {
   const s = useSyncExternalStore(subscribe, read, read);
-  return { on: (f: Feature) => s.on[f] ?? false, welcomed: s.welcomed };
+  return { on: (f: Feature) => !started || (s.on[f] ?? false), welcomed: !started || s.welcomed };
 }

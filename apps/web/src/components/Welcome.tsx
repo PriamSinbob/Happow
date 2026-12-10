@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { FEATURES, type Feature } from '@happow/core';
-import { features, useFeatures } from '../features';
+import type { Feature } from '@happow/core';
+import { BUILT, features, useFeatures } from '../features';
 import { useI18n } from '../i18n';
 import { Icon, type IconName } from './Icons';
 import { Sheet } from './Sheet';
@@ -44,6 +44,7 @@ export function Welcome({ onDone }: { onDone: () => void }) {
         <p>{t(card.body)}</p>
         <div
           className="welcome__dots"
+          role="img"
           aria-label={t('welcome.step', { n: step + 1, of: STEPS.length })}
         >
           {STEPS.map((s, i) => (
@@ -103,7 +104,7 @@ export function FeatureSwitches({ onWelcome }: { onWelcome: () => void }) {
   const on = useFeatures().on;
   return (
     <div className="about__card">
-      {FEATURES.map((f) => (
+      {BUILT.map((f) => (
         <label key={f} className="about__row feature-switch">
           <span className="feature-switch__name">
             <Icon name={FEATURE_ICON[f]} size={18} />

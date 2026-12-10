@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { config } from '../src/config';
+import { BUILT } from '../src/features';
 
 /** PLAN.md step 5: a new device starts small and is offered one feature per visit. */
 
@@ -8,7 +9,9 @@ async function fresh() {
   return import('../src/features');
 }
 
-const offers = [...config.app.onboarding.offers].sort((a, b) => a.afterOpens - b.afterOpens);
+const offers = [...config.app.onboarding.offers]
+  .filter((o) => (BUILT as readonly string[]).includes(o.feature))
+  .sort((a, b) => a.afterOpens - b.afterOpens);
 
 describe('features and offers', () => {
   beforeEach(() => localStorage.clear());
@@ -45,6 +48,6 @@ describe('features and offers', () => {
     expect(m.features.due()).toBeNull();
     m = await fresh();
     m.initFeatures();
-    expect(m.features.due()).not.toBe(offers[0]!.feature);
+    expect(m.features.due()).toBeNull();
   });
 });

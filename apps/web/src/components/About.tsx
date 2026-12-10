@@ -28,13 +28,11 @@ export function About({
   onOpenEvent,
   onAddAgain,
   onWelcome,
-  showAtlas = true,
   showGroups = true,
 }: {
   /** Shows the welcome again; with it, the feature switches are listed (PLAN.md step 5). */
   onWelcome?: () => void;
-  /** The atlas and groups features' switches. */
-  showAtlas?: boolean;
+  /** The groups feature's switch. The atlas keeps its bar either way: it clears what was kept. */
   showGroups?: boolean;
   /** The local atlas: its bar sits with the theme and colour settings. */
   atlas: Atlas;
@@ -166,14 +164,12 @@ export function About({
           </section>
         )}
 
-        {showAtlas && (
-          <section className="about__group">
-            <h2 className="about__label">{t('about.places')}</h2>
-            <div className="about__card">
-              <AtlasBar atlas={atlas} transfer={can(account.entitlements, 'atlas.export')} />
-            </div>
-          </section>
-        )}
+        <section className="about__group">
+          <h2 className="about__label">{t('about.places')}</h2>
+          <div className="about__card">
+            <AtlasBar atlas={atlas} transfer={can(account.entitlements, 'atlas.export')} />
+          </div>
+        </section>
 
         <section className="about__group">
           <h2 className="about__label">{t('about.info')}</h2>
