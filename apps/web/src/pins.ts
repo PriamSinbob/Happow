@@ -76,7 +76,8 @@ function lead(events: NearbyEvent[], states: Map<string, PinState>): NearbyEvent
  * How pins read the time: 'time' for Today at `now` (the time on the line);
  * 'range' for the whole 14 days or the future, every pin a 10 px dot; 'day' for one picked day, every pin a
  * 26 px glyph; 'past' for a time before now on the line (Yesterday, PLAN.md step 6): every pin a
- * hollow 26 px glyph, and the ones you went to drawn like a soon pin, ringed in the live hue.
+ * hollow 26 px glyph, and the ones you went to drawn like a soon pin, ringed in the live hue;
+ * a pin still running now keeps the usual glyph.
  */
 export type PinMode = 'time' | 'range' | 'day' | 'past';
 
@@ -92,6 +93,8 @@ export function pinFeatures(
     unread?: ReadonlySet<string>;
     /** 'past': the events you went to. */
     went?: ReadonlySet<string>;
+    /** 'past': the real present, so a pin still running now is not drawn as ended. */
+    realNow?: number;
   },
 ): PinCollection {
   const mode = ctx.mode ?? 'time';
@@ -122,9 +125,11 @@ export function pinFeatures(
               ...live,
               kind:
                 mode === 'past'
-                  ? g.events.some((e) => ctx.went?.has(e.id))
-                    ? 'soon'
-                    : 'day'
+                  ? !g.events.every((e) => Date.parse(e.endAt) <= (ctx.realNow ?? Date.now()))
+                    ? 'later'
+                    : g.events.some((e) => ctx.went?.has(e.id))
+                      ? 'soon'
+                      : 'day'
                   : mode === 'day'
                     ? 'day'
                     : 'later',

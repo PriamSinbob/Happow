@@ -8,6 +8,7 @@ import { FollowStar, PerformerChips } from './Follow';
 import { CardUpdates } from './Posts';
 import { PartyNotice } from './OpenPlaceCard';
 import { InsideBlock } from './Inside';
+import { features } from '../features';
 import type { OpenPlace } from '../places';
 import { en as RULE_KEYS } from '../i18n/en';
 
@@ -167,7 +168,7 @@ export function EventCard({
       <RuleList ev={ev} />
       {ev.endEstimated && <p className="footnote">* {t('event.endEstimated')}</p>}
 
-      {ended && !onAgain && !!ev.performers?.length && (
+      {ended && !onAgain && features.on('follows') && !!ev.performers?.length && (
         <p className="muted">{t('yesterday.followHint')}</p>
       )}
       <div className="event-card__actions">

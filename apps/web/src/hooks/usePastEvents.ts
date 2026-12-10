@@ -22,7 +22,15 @@ export function usePastEvents(
     }
     let live = true;
     repo.past(center, radiusM).then(
-      (list) => live && setEvents(list),
+      // The same snapshot keeps the same array, so the map is not redrawn every minute.
+      (list) =>
+        live &&
+        setEvents((prev) =>
+          prev.length === list.length &&
+          prev.every((e, i) => e.id === list[i]!.id && e.distanceM === list[i]!.distanceM)
+            ? prev
+            : list,
+        ),
       () => {
         /* offline: keep what we have */
       },

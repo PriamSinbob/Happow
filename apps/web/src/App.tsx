@@ -280,12 +280,14 @@ export function App() {
   // then, ended pins hollow and the ones you went to solid.
   const backMs =
     on('yesterday') && !stepped && !inPlans ? config.app.yesterday.hours * 3_600_000 : 0;
-  const lookingBack = backMs > 0 && at !== null && at.getTime() < now.getTime();
+  // Only a time picked before now looks back; a later time the clock has passed goes back to now.
+  const [atBack, setAtBack] = useState(false);
+  const lookingBack = backMs > 0 && at !== null && atBack;
   const pastAll = usePastEvents(repo, searchCenter, radius, backMs > 0, clock);
   useEffect(() => {
-    // Switched off (or another range) while looking back: back to now.
-    if (!backMs && at && at.getTime() < Date.now()) setAt(null);
-  }, [backMs, at]);
+    // Switched off (or another range) while looking back, or a later time now passed: back to now.
+    if (at && at.getTime() < now.getTime() && (!backMs || !atBack)) setAt(null);
+  }, [backMs, at, atBack, now]);
   const pinMode: PinMode = lookingBack
     ? 'past'
     : stepped
@@ -313,21 +315,20 @@ export function App() {
     () => flagged(familyEvents.filter(visible)),
     [flagged, familyEvents, visible],
   );
+  // The hours before now with the same filters and family mode as the rest of the line.
+  const pastShown = useMemo(
+    () => familyOnly(pastAll.filter((e) => matchesFilters(e, filters))),
+    [pastAll, filters, familyOnly],
+  );
   const pastAt = useMemo(() => {
     if (!lookingBack) return [];
     const t = at!.getTime();
-    return flagged(
-      familyOnly(
-        pastAll.filter(
-          (e) =>
-            matchesFilters(e, filters) && Date.parse(e.startAt) <= t && Date.parse(e.endAt) > t,
-        ),
-      ),
-    );
-  }, [lookingBack, at, pastAll, filters, familyOnly, flagged]);
+    return flagged(pastShown.filter((e) => Date.parse(e.startAt) <= t && Date.parse(e.endAt) > t));
+  }, [lookingBack, at, pastShown, flagged]);
   const went = useMemo(
     () => new Set(pastAt.filter((e) => plans.isGoing(e.id)).map((e) => e.id)),
-    [pastAt],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pastAt, myList],
   );
   const around = useMemo(
     () => flagged(familyAround.filter(visible)),
@@ -373,10 +374,13 @@ export function App() {
   // The map shows the reach and everything loaded beyond it, as pins everywhere (the nearest
   // off-screen ones as edge dots).
   const mapEvents = useMemo(() => {
-    if (lookingBack) return pastAt;
-    const base = inPlans ? mineOnMap : [...events, ...around];
-    const ids = new Set(base.map((e) => e.id));
-    const out = [...base, ...privOnMap.filter((e) => !ids.has(e.id))];
+    let out: NearbyEvent[];
+    if (lookingBack) out = pastAt;
+    else {
+      const base = inPlans ? mineOnMap : [...events, ...around];
+      const ids = new Set(base.map((e) => e.id));
+      out = [...base, ...privOnMap.filter((e) => !ids.has(e.id))];
+    }
     // ★ on a followed artist's pin.
     return followedIds.size
       ? out.map((e) => (followedIds.has(e.id) ? { ...e, followed: true } : e))
@@ -491,7 +495,8 @@ export function App() {
         setHosted(
           new Map(
             list
-              .filter((e) => (e.role === 'owner' || e.role === 'organiser') && e.submissionId)
+              // Your own submissions: the adder (and an organiser who added it) does it again.
+              .filter((e) => e.submissionId)
               .map((e) => [e.id, e.submissionId!]),
           ),
         ),
@@ -1196,6 +1201,7 @@ export function App() {
           at={at}
           onAt={(v) => {
             setAt(v);
+            setAtBack(v !== null && v.getTime() < Date.now());
             if (v) setLiveOnly(false);
           }}
           day={day}
@@ -1205,7 +1211,7 @@ export function App() {
           }}
           events={future ? overview.events : loaded.events}
           backMs={backMs}
-          past={pastAll}
+          past={pastShown}
         />
       </div>
 
