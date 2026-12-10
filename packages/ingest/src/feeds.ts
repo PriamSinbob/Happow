@@ -46,6 +46,16 @@ export class FeedStore {
     return rows[0]!.r;
   }
 
+  /** When the account was created: early users (plans.earlyUsers) keep premium. */
+  async createdAt(userId: string): Promise<string | null> {
+    const { rows } = await this.db.query<{ r: Date | string | null }>(
+      'select created_at as r from auth.users where id = $1',
+      [userId],
+    );
+    const at = rows[0]?.r ?? null;
+    return at === null ? null : new Date(at).toISOString();
+  }
+
   /** Null when the feed already gave this event (or was stopped meanwhile). */
   async import(args: {
     feed: number;
@@ -147,6 +157,8 @@ export const accountFeedsJob: VenueJob = async (ctx) => {
       now,
       earlyAccess: config.plans.earlyAccess,
       timeZone: accountZone,
+      earlyUsers: config.plans.earlyUsers,
+      createdAt: await db.createdAt(f.userId),
     });
     const max = quota(entitlementsFor(config.plans, plan.plan), 'events.perMonth');
     const submitter = await sha256(`feed:${f.id}`);

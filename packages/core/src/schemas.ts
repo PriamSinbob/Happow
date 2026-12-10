@@ -973,6 +973,18 @@ export const plansConfigSchema = z
         until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       })
       .nullable(),
+    /**
+     * Early users: every account created before the `before` day (midnight starting it, in the
+     * default region's time zone) has `plan` with no end, worked out from the account's creation
+     * date. Null or absent = none.
+     */
+    earlyUsers: z
+      .object({
+        before: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        plan: planIdSchema.exclude(['anonymous']),
+      })
+      .nullable()
+      .default(null),
     /** Rewards for adding events: only after moderation or trusted publishing. */
     contributions: z
       .object({

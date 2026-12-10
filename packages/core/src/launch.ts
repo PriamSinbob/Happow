@@ -62,6 +62,13 @@ export function launchItems(c: HappowConfig, now: Date, wrangler = ''): LaunchIt
   const promo = c.plans.earlyAccess;
   if (promo && new Date(`${promo.until}T23:59:59Z`) >= now)
     add('earlyAccess', 'check', `earlyAccess gives everyone ${promo.plan} until ${promo.until}`);
+  const early = c.plans.earlyUsers;
+  if (early && new Date(`${early.before}T00:00:00Z`) > now)
+    add(
+      'earlyUsers',
+      'check',
+      `accounts created before ${early.before} keep ${early.plan} with no end: set the launch day`,
+    );
   if (!analytics.plausibleDomain)
     add('analytics', 'check', 'analytics.plausibleDomain is not set: no visit counts');
   // A preview that ran the cron would ingest and send notifications from a branch.

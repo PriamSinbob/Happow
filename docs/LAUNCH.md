@@ -61,6 +61,6 @@ _The owner is personally responsible for Happow, possibly under their business d
 
 ## 6. Last
 
-1. **Early users keep premium** ([PURPOSE.md](PURPOSE.md) → Money): `earlyAccess` in `config/plans.json` ended on 2026-11-30, so the promise needs a lasting grant to the first accounts instead (PLAN.md, step 1), and the app tells them openly which features are premium.
+1. **Early users keep premium** ([PURPOSE.md](PURPOSE.md) → Money): built (PLAN.md, step 1). Every account created before `earlyUsers.before` in `config/plans.json` (today 2027-03-01) has premium with no end; set that day to the public launch day. The Premium sheet lists what premium adds, from the plans config.
 2. `analytics.plausibleDomain`: set it if you want visit counts (cookie-free).
 3. `pnpm launch:check` shows nothing blocking. Merge, deploy, and check `/legal/terms`, `/legal/privacy`, `/crawler` on the new domain.

@@ -117,7 +117,7 @@ Push is web push only today; native push is the first server task of the native 
 | `POST /api/auth/code-request {email, locale}`                                    | Ask for a sign-in code (with `auth.emailDelivery` `manual` or `app`); always `202` |
 | `POST /api/auth/pending {email, locale}` 🔑?                                     | Sign in at once, waiting for the code → `{ session, email }` (`PendingSession`)    |
 | `POST /api/auth/activate {pendingToken}`                                         | After the real sign-in: fold the waiting account in → `{ merged }`                 |
-| `GET /api/me`                                                                    | Profile, plan, entitlements, this month's usage                                    |
+| `GET /api/me`                                                                    | Profile, plan, entitlements, this month's usage; `planSource` adds `early_user`    |
 | `PUT /api/me {locale?, termsVersion?, showName?, displayName?, friendsVisible?}` |                                                                                    |
 | `DELETE /api/me`                                                                 | Delete the account                                                                 |
 | `GET /api/me/export`                                                             | Everything the account holds, as a download                                        |
@@ -127,6 +127,8 @@ Push is web push only today; native push is the first server task of the native 
 | `POST /api/me/follows {items}`, `GET/PUT /api/me/follows/alerts`                 | Follows synced; new-date alerts (premium)                                          |
 | `GET/POST/DELETE /api/me/feeds[/:id]`                                            | The account's iCal feeds                                                           |
 | `GET /api/me/claims`, `GET /api/me/events`                                       | Organiser claims and own events                                                    |
+
+**Plans.** `planSource` says where the plan comes from: `account`, `early_access` (the ended promotion), `early_user` (created before `plans.earlyUsers.before`: premium with no end, `planEndsAt` null), `manual`, `trial`, `purchase` or `contribution`. Clients show an unknown source as the plan alone.
 
 Sign-in itself goes to Supabase Auth directly: the email code (`/auth/v1/verify`; `auth.codeDigits` gives its shortest and longest length, 6 to 10 digits: never assume 6), Google (PKCE on the web, an ID token from Credential Manager on Android: `/auth/v1/token?grant_type=id_token`) and token refresh. The publishable key used there is public by design and unlocks nothing else.
 
