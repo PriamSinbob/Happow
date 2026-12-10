@@ -1102,6 +1102,9 @@ export const en = {
   'feature.dice.hint': 'Roll for something to do nearby.',
   'feature.queue': 'Evening plan',
   'feature.queue.hint': "Put a day's saved events in order, with the walks between them.",
+  'timeline.yesterday': 'Yesterday',
+  'yesterday.again': 'Do it again',
+  'yesterday.followHint': 'Follow the artists above to hear when they are back.',
 } as const;
 
 export type MessageKey = keyof typeof en;

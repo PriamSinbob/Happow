@@ -526,6 +526,8 @@ export const appConfigSchema = z.object({
     /** Reminders sent in one tick at most; the rest go on the next. */
     maxPerTick: z.number().int().positive(),
   }),
+  /** Yesterday (PLAN.md step 6): how far back the Today line runs. */
+  yesterday: z.object({ hours: z.number().int().min(1).max(48) }).default({ hours: 24 }),
   /** The welcome and the feature offers (PLAN.md step 5). */
   onboarding: z
     .object({

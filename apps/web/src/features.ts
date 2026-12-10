@@ -19,7 +19,14 @@ import { storage } from './storage';
  * The features built so far: only these are offered and get a switch. Each step of PLAN.md that
  * builds one adds it here.
  */
-export const BUILT: readonly Feature[] = ['groups', 'follows', 'atlas', 'dice', 'queue'];
+export const BUILT: readonly Feature[] = [
+  'groups',
+  'yesterday',
+  'follows',
+  'atlas',
+  'dice',
+  'queue',
+];
 
 interface State {
   on: Record<string, boolean>;

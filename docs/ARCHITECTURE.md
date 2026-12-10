@@ -212,3 +212,4 @@ What the build of [PLAN.md](PLAN.md) added to the database, step by step. Every 
 | 3 Groups       | `event_groups`                            | Private events shared with a whole group: later members are invited as they join, and members see the group's events |
 | 4 Two faces    | none (`my_places` reads `place_log`)      | The hosting face lists the places you added or edited, newest first                                                  |
 | 5 Welcome      | none (on the device: `happow:onboarding`) | Feature switches, app opens, offers made and the welcome; a device with older Happow data keeps everything on        |
+| 6 Yesterday    | none                                      | Reads the events kept after they end (`/api/area?past=1`); "Do it again" reuses add-again                            |

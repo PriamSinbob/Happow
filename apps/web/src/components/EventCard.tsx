@@ -8,6 +8,7 @@ import { FollowStar, PerformerChips } from './Follow';
 import { CardUpdates } from './Posts';
 import { PartyNotice } from './OpenPlaceCard';
 import { InsideBlock } from './Inside';
+import { useFeatures } from '../features';
 import type { OpenPlace } from '../places';
 import { en as RULE_KEYS } from '../i18n/en';
 
@@ -94,7 +95,10 @@ export function EventCard({
   onGo,
   followed = false,
   party = null,
+  onAgain,
 }: {
+  /** An ended event the account added (Yesterday): "Do it again" copies it for a new date. */
+  onAgain?: () => void;
   ev: NearbyEvent;
   now: Date;
   /** The place this event is at holds a private party now: said on the card. */
@@ -109,7 +113,9 @@ export function EventCard({
   onGo: () => void;
 }) {
   const { t, lang } = useI18n();
+  const follows = useFeatures().on('follows');
   const { running, when, price, distance, walk, categories } = useEventText(ev, now);
+  const ended = Date.parse(ev.endAt) <= now.getTime();
 
   return (
     <article className="event-card" aria-labelledby={`ev-${ev.id}`}>
@@ -145,6 +151,7 @@ export function EventCard({
       <CardUpdates ev={ev} now={now} onDetails={onDetails} />
       <p className="event-card__when">
         {running && <span className="now-pill">{t('event.now')}</span>}
+        {ended && <span className="badge">{t('event.ended')}</span>}
         {when}
         {price && <span className="event-card__price">{price}</span>}
       </p>
@@ -162,8 +169,17 @@ export function EventCard({
       <RuleList ev={ev} />
       {ev.endEstimated && <p className="footnote">* {t('event.endEstimated')}</p>}
 
+      {ended && !onAgain && follows && !!ev.performers?.length && (
+        <p className="muted">{t('yesterday.followHint')}</p>
+      )}
       <div className="event-card__actions">
-        <GoButtons ev={ev} onGo={onGo} />
+        {!ended && <GoButtons ev={ev} onGo={onGo} />}
+        {ended && onAgain && (
+          <button type="button" className="btn btn--primary" onClick={onAgain}>
+            <Icon name="plus" size={18} />
+            {t('yesterday.again')}
+          </button>
+        )}
         <button type="button" className="btn" onClick={onDetails}>
           {t('event.details')}
         </button>
