@@ -7,6 +7,7 @@ import { storage } from './storage';
  * line. Only the visit's time is remembered, on this device; the wider reach lasts this visit.
  */
 const KEY = 'visit';
+const SESSION = 'happow:visit-session';
 
 /** Where this visit starts: the radius, and minutes after now on the time line (0 = now). */
 export function repeatStart(
@@ -23,10 +24,22 @@ export function repeatStart(
     : { radiusM, laterMin: opts.laterMinutes };
 }
 
-/** This visit's start, worked out once per page load; the visit is then remembered. */
-export function startVisit(radiusM: number, now = Date.now()) {
+/**
+ * This visit's start; the visit is then remembered. A reload in the same browsing session (back
+ * from signing in, an app update) is no new visit, and `bare` false (opened on a shared link, a
+ * day of the line) records the visit without changing the start.
+ */
+export function startVisit(radiusM: number, now = Date.now(), bare = true) {
   const saved = Number(storage.get(KEY));
   storage.set(KEY, String(now));
+  let first = true;
+  try {
+    first = !sessionStorage.getItem(SESSION);
+    sessionStorage.setItem(SESSION, '1');
+  } catch {
+    /* no session storage: every load counts */
+  }
+  if (!first || !bare) return { radiusM, laterMin: 0 };
   return repeatStart(Number.isFinite(saved) && saved > 0 ? saved : null, now, radiusM, {
     ...config.app.repeatVisit,
     detentsM: config.app.radius.detentsM,
