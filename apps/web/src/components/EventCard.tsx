@@ -10,6 +10,7 @@ import { InsideBlock } from './Inside';
 import { useFeatures } from '../features';
 import { isFamily, QuickLabels } from './Labels';
 import { ChainChips } from './Chains';
+import { SeatsLine } from './Seats';
 import type { OpenPlace } from '../places';
 import { en as RULE_KEYS } from '../i18n/en';
 
@@ -166,6 +167,7 @@ export function EventCard({
       </p>
       <InsideBlock inside={ev.inside} />
       <PerformerChips performers={ev.performers} />
+      <SeatsLine ev={ev} now={now} />
       {onChain && <ChainChips eventId={ev.id} onChain={onChain} />}
       <RuleList ev={ev} />
       {ev.endEstimated && <p className="footnote">* {t('event.endEstimated')}</p>}

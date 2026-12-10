@@ -19,32 +19,33 @@ Shapes that the server and the TypeScript clients both name live in `packages/co
 
 A failure is `{ "error": "<code>", "message": "…", …details }` with an HTTP status. Codes (`API_ERROR_CODES` in `wire.ts`):
 
-| Code                                                                             | Status | Meaning                                                       |
-| -------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------- |
-| `invalid_input`, `invalid_json`                                                  | 400    | The request is malformed; `message` names the field           |
-| `unsafe_url`                                                                     | 400    | A link that is not public http(s)                             |
-| `outside_region`                                                                 | 400    | The point is outside every configured region                  |
-| `too_far`                                                                        | 400    | A closed-for-good report from too far: `withinM`, `distanceM` |
-| `unauthorized`                                                                   | 401    | No or bad sign-in token                                       |
-| `account_required`                                                               | 401    | This action needs an account                                  |
-| `forbidden`                                                                      | 403    | Not allowed for this account or plan                          |
-| `not_found`, `unknown_event`                                                     | 404    |                                                               |
-| `already_reviewed`, `already_claimed`, `own_item`, `reminder_refused`            | 409    | State changed or not allowed twice                            |
-| `page_unavailable`                                                               | 422    | Autofill could not read the page                              |
-| `client_outdated`                                                                | 426    | This app build is too old; `minVersion` says which is needed  |
-| `activation_required`                                                            | 403    | The account still waits for its code (see Account)            |
-| `rate_limited`                                                                   | 429    | Slow down                                                     |
-| `quota_exceeded`                                                                 | 429    | Monthly allowance used; `kind`, `limit`, `resetsAt`           |
-| `too_many_feeds`, `too_many_invitations`, `too_many_groups`, `too_many_contacts` | 429    | A per-account cap                                             |
-| `too_many_members`                                                               | 409    | A group holds `private.maxContacts` members and addresses     |
-| `too_many_deals`                                                                 | 409    | A place holds `deals.maxPerPlace` deals                       |
-| `too_many_chains`                                                                | 409    | The account holds `chains.maxPerAccount` chains               |
-| `photo_too_large`                                                                | 413    |                                                               |
-| `photo_required`                                                                 | 401    | A place without an account needs a fresh, unused photo pass   |
-| `photo_unavailable`, `not_configured`                                            | 503    | The feature is off or its provider is down                    |
-| `auth_failed`, `email_failed`                                                    | 502    | Sign-in or email provider failed                              |
-| `feed_stopped`, `name_required`, `blocked`                                       | 4xx    | See the endpoint                                              |
-| `server_error`                                                                   | 500    |                                                               |
+| Code                                                                             | Status | Meaning                                                                    |
+| -------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------- |
+| `invalid_input`, `invalid_json`                                                  | 400    | The request is malformed; `message` names the field                        |
+| `unsafe_url`                                                                     | 400    | A link that is not public http(s)                                          |
+| `outside_region`                                                                 | 400    | The point is outside every configured region                               |
+| `too_far`                                                                        | 400    | A closed-for-good report from too far: `withinM`, `distanceM`              |
+| `unauthorized`                                                                   | 401    | No or bad sign-in token                                                    |
+| `account_required`                                                               | 401    | This action needs an account                                               |
+| `forbidden`                                                                      | 403    | Not allowed for this account or plan                                       |
+| `not_found`, `unknown_event`                                                     | 404    |                                                                            |
+| `already_reviewed`, `already_claimed`, `own_item`, `reminder_refused`            | 409    | State changed or not allowed twice                                         |
+| `page_unavailable`                                                               | 422    | Autofill could not read the page                                           |
+| `client_outdated`                                                                | 426    | This app build is too old; `minVersion` says which is needed               |
+| `activation_required`                                                            | 403    | The account still waits for its code (see Account)                         |
+| `rate_limited`                                                                   | 429    | Slow down                                                                  |
+| `quota_exceeded`                                                                 | 429    | Monthly allowance used; `kind`, `limit`, `resetsAt`                        |
+| `too_many_feeds`, `too_many_invitations`, `too_many_groups`, `too_many_contacts` | 429    | A per-account cap                                                          |
+| `too_many_members`                                                               | 409    | A group holds `private.maxContacts` members and addresses                  |
+| `too_many_deals`                                                                 | 409    | A place holds `deals.maxPerPlace` deals                                    |
+| `not_tonight`                                                                    | 409    | Last seats only from `lastSeats.aheadHours` before the start until the end |
+| `too_many_chains`                                                                | 409    | The account holds `chains.maxPerAccount` chains                            |
+| `photo_too_large`                                                                | 413    |                                                                            |
+| `photo_required`                                                                 | 401    | A place without an account needs a fresh, unused photo pass                |
+| `photo_unavailable`, `not_configured`                                            | 503    | The feature is off or its provider is down                                 |
+| `auth_failed`, `email_failed`                                                    | 502    | Sign-in or email provider failed                                           |
+| `feed_stopped`, `name_required`, `blocked`                                       | 4xx    | See the endpoint                                                           |
+| `server_error`                                                                   | 500    |                                                                            |
 
 ## Compatibility rules
 
@@ -77,6 +78,8 @@ The map is built on the phone from a snapshot of the area, so filters, the reach
 | `GET /api/me/chains` 🔑                                    | The account's own chains → `{ chains: ChainSummaryRow[] }`                                                                                                                                                                                                                                                                                                                                     |
 | `POST /api/chains` 🔑                                      | `{ id?, name, stops: [{ eventId } \| { placeId }] }` (2 to `chains.maxStops`) → `{ id }` (`201` new, `200` changed). An event stop must be public and yours to host (its organiser or its adder): else `403`; unknown event, place or chain `404`; `409 too_many_chains` past `chains.maxPerAccount`                                                                                           |
 | `DELETE /api/chains/:id` 🔑                                | Its creator takes it down → `{ ok: true }`; `404` otherwise                                                                                                                                                                                                                                                                                                                                    |
+| `GET /api/seats?lat&lng&r`                                 | Last seats tonight (PLAN.md step 11), same grid → `{ seats: SeatRow[] }` (`{ eventId, seats, doorPrice, currency }`), only events with seats left that have not ended; cached `lastSeats.cacheSeconds`. Rows and cards show them, pins carry a ticket                                                                                                                                          |
+| `POST /api/seats` 🔑                                       | `{ eventId, seats, doorPrice?, currency? }` → `{ ok: true }`: the claimed organiser releases seats (0 ends them) from `lastSeats.aheadHours` before the start until the end; `403` not the organiser, `404` unknown or private event, `409 not_tonight`                                                                                                                                        |
 | `GET /api/events/:id`                                      | One listed event with its long fields → `{ event: EventRow }`, 404 `unknown_event`. Public, cached `refresh.eventSeconds`.                                                                                                                                                                                                                                                                     |
 | `POST /api/events/lookup {ids}`                            | The listed events among up to 500 ids (a device's plans), ended ones included → `{ events: EventRow[] }`                                                                                                                                                                                                                                                                                       |
 | `POST /api/events/updates {ids}`                           | News of up to `organiser.updatesMaxIds` public events in one call (what the person saved or marked going) → `{ updates: EventUpdates[] }`: `lastPostAt`, `changedAt` (time or status changed by hand) and the newest `organiser.updatesPosts` posts. Events with no news are left out. Never cached.                                                                                           |

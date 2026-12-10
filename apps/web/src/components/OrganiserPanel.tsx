@@ -1,3 +1,5 @@
+import { config } from '../config';
+import { SeatsSheet } from './Seats';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { NearbyEvent } from '@happow/core';
 import { useAccount } from '../account';
@@ -66,7 +68,7 @@ export function useOrganiser({ ev, now, onToast, onChanged }: OrganiserProps): {
   const signedIn = account.status === 'signedIn';
   const [data, setData] = useState<EventPosts | null>(null);
   const [mine, setMine] = useState<Mine | null>(null);
-  const [sheet, setSheet] = useState<'post' | 'edit' | 'claim' | null>(null);
+  const [sheet, setSheet] = useState<'post' | 'edit' | 'claim' | 'seats' | null>(null);
   const [reportingPost, setReportingPost] = useState<Post | null>(null);
   const [tick, setTick] = useState(0);
   const ended = Date.parse(ev.endAt) < now.getTime();
@@ -150,10 +152,18 @@ export function useOrganiser({ ev, now, onToast, onChanged }: OrganiserProps): {
     ) : null;
 
   const canPost = runs && !ended;
+  // Last seats (PLAN.md step 11): a claimed event's organiser, for tonight.
+  const canSeats =
+    mine?.role === 'organiser' &&
+    !ended &&
+    !isPrivate(ev) &&
+    Date.parse(ev.startAt) < now.getTime() + config.app.lastSeats.aheadHours * 3_600_000;
   const canClaim = !!mine && !mine.role && !isPrivate(ev) && !ended;
   const reports = runs && mine ? mine.reports : [];
   const tools =
-    signedIn && mine && (canPost || (canEdit && !ended) || canClaim || reports.length > 0) ? (
+    signedIn &&
+    mine &&
+    (canPost || (canEdit && !ended) || canClaim || canSeats || reports.length > 0) ? (
       <>
         <div className="organiser__tools">
           {canPost && (
@@ -168,6 +178,12 @@ export function useOrganiser({ ev, now, onToast, onChanged }: OrganiserProps): {
               {t('organiser.edit')}
             </button>
           )}
+          {canSeats && (
+            <button type="button" className="btn" onClick={() => setSheet('seats')}>
+              <Icon name="ticket" size={18} />
+              {t('seats.title')}
+            </button>
+          )}
           {canClaim && (
             <button type="button" className="inline-link" onClick={() => setSheet('claim')}>
               {mine.claim?.status === 'pending' ? t('claim.pendingLink') : t('claim.start')}
@@ -175,6 +191,7 @@ export function useOrganiser({ ev, now, onToast, onChanged }: OrganiserProps): {
           )}
         </div>
         {reports.length > 0 && <Reports eventId={ev.id} reports={reports} onAnswered={refresh} />}
+        {sheet === 'seats' && <SeatsSheet ev={ev} now={now} onClose={() => setSheet(null)} />}
         {sheet === 'post' && (
           <PostSheet
             ev={ev}

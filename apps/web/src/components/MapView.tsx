@@ -53,6 +53,8 @@ interface Props {
   unread?: ReadonlySet<string>;
   /** Looking back (pinMode 'past'): the events you went to, drawn solid. */
   went?: ReadonlySet<string>;
+  /** Events with last seats left tonight: the ticket badge (PLAN.md step 11). */
+  seats?: ReadonlySet<string>;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   /** Open places (restaurants, pubs, galleries), drawn under the events from `places.minZoom` in. */
@@ -683,12 +685,14 @@ export function MapView(props: Props) {
         mode: props.pinMode,
         unread: props.unread,
         went: props.went,
+        seats: props.seats,
       }),
     );
   }, [
     props.events,
     props.unread,
     props.went,
+    props.seats,
     props.selectedId,
     props.now,
     props.center,

@@ -37,6 +37,8 @@ export interface PinProps {
   locked: boolean;
   /** A followed artist performs here: the ★ at the upper left. */
   starred: boolean;
+  /** Last seats tonight (PLAN.md step 11): the ticket at the lower left. */
+  seats: boolean;
   /** An update you have not seen (the organiser's post, a new time): the red "!" at the upper right. */
   news: boolean;
   /** symbol-sort-key: higher draws on top (selected > live > soon > later, inside > outside). */
@@ -95,6 +97,8 @@ export function pinFeatures(
     went?: ReadonlySet<string>;
     /** 'past': the real present, so a pin still running now is not drawn as ended. */
     realNow?: number;
+    /** Events with last seats left tonight. */
+    seats?: ReadonlySet<string>;
   },
 ): PinCollection {
   const mode = ctx.mode ?? 'time';
@@ -163,6 +167,11 @@ export function pinFeatures(
             g.kind === 'place' &&
             g.events.some((e) => (e as { followed?: boolean }).followed === true),
           news: !!ctx.unread?.size && g.events.some((e) => ctx.unread!.has(e.id)),
+          seats:
+            g.kind === 'place' &&
+            mode !== 'past' &&
+            !!ctx.seats?.size &&
+            g.events.some((e) => ctx.seats!.has(e.id)),
           z:
             (selected ? 100 : 0) + (s.outside ? 0 : 10) + (2 - RANK[s.kind]) * 2 + (s.late ? 0 : 1),
           ids: JSON.stringify(g.events.map((e) => e.id)),

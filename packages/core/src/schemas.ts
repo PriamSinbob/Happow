@@ -530,6 +530,16 @@ export const appConfigSchema = z.object({
     /** Reminders sent in one tick at most; the rest go on the next. */
     maxPerTick: z.number().int().positive(),
   }),
+  /** Last seats for tonight (PLAN.md step 11). */
+  lastSeats: z
+    .object({
+      /** Seats can be released this many hours before the start, and until the end. */
+      aheadHours: z.number().int().min(1).max(24),
+      maxSeats: z.number().int().positive(),
+      /** How long the seats read is cached: short, seats go fast. */
+      cacheSeconds: z.number().int().min(10).max(600),
+    })
+    .default({ aheadHours: 12, maxSeats: 500, cacheSeconds: 60 }),
   /** Chains of events and places (PLAN.md step 10). */
   chains: z
     .object({

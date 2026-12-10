@@ -38,6 +38,7 @@ export function spriteIds(): string[] {
     ...GLYPH_IDS.map((g) => `glyph-${g}`),
     'pin-lock',
     'pin-star',
+    'pin-seats',
   ];
 }
 
@@ -45,6 +46,11 @@ export function spriteIds(): string[] {
 const STAR_PATH =
   'M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z';
 const STAR_PX = 13;
+
+/** Last seats on a pin: Tabler ticket, as on the row and the card. */
+const TICKET_PATH =
+  'M4 8a2 2 0 0 0 2-2h12a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H6a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4zM10 6v12';
+const TICKET_PX = 14;
 
 /** The lock on a private event's pin: Tabler lock, as on the card. */
 const LOCK_PATH =
@@ -88,6 +94,11 @@ export function addPinSprites(m: maplibregl.Map) {
     c.scale(LOCK_PX / 24, LOCK_PX / 24);
     c.lineWidth = 2.6;
     c.stroke(new Path2D(LOCK_PATH));
+  });
+  add('pin-seats', TICKET_PX, (c) => {
+    c.scale(TICKET_PX / 24, TICKET_PX / 24);
+    c.lineWidth = 2.6;
+    c.stroke(new Path2D(TICKET_PATH));
   });
   add('pin-star', STAR_PX, (c) => {
     c.scale(STAR_PX / 24, STAR_PX / 24);

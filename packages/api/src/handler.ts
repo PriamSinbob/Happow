@@ -23,6 +23,7 @@ import { moderationRoutes } from './moderation.js';
 import { organiserRoutes } from './organisers.js';
 import { placeEditRoutes } from './placeEdits.js';
 import { chainRoutes } from './chains.js';
+import { seatRoutes } from './seats.js';
 import { privateRoutes } from './private.js';
 import { reminderRoutes } from './reminders.js';
 import { routingRoutes } from './routing.js';
@@ -159,7 +160,13 @@ export function createApi(env: ApiEnv, deps: ApiDeps = {}) {
     pushSecret,
   });
 
-  const { area, places, unknownPlaces, deals: dealsArea } = areaRoutes({ config, db, now });
+  const {
+    area,
+    places,
+    unknownPlaces,
+    deals: dealsArea,
+    seats: seatsArea,
+  } = areaRoutes({ config, db, now });
   const events = eventRoutes({ config, db });
   const attendance = attendanceRoutes({ config, need, now, limit, userOf: optionalAnyUser });
   const autofill = autofillRoutes({
@@ -195,6 +202,7 @@ export function createApi(env: ApiEnv, deps: ApiDeps = {}) {
     award,
   });
   const chainApi = chainRoutes({ config, need, requireUser });
+  const setSeats = seatRoutes({ config, need, requireUser });
   const placeEdits = placeEditRoutes({
     config,
     need,
@@ -317,6 +325,8 @@ export function createApi(env: ApiEnv, deps: ApiDeps = {}) {
       if (head === 'me' && sub === 'chains' && method === 'GET' && rest.length === 1)
         return await chainApi.mine(req);
       if (head === 'chains') return await chainApi.chains(req, rest);
+      if (head === 'seats' && !rest.length && method === 'GET') return await seatsArea(req);
+      if (head === 'seats' && !rest.length && method === 'POST') return await setSeats(req);
       if (head === 'me' && sub === 'places' && method === 'GET') {
         // The hosting face: places this account added or changed.
         const user = await requireUser(req);

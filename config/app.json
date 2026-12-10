@@ -360,6 +360,7 @@
     "endedNearbyMax": 5,
     "endedLabel": { "pl": "Zakończone", "en": "Ended" }
   },
+  "lastSeats": { "aheadHours": 12, "maxSeats": 500, "cacheSeconds": 60 },
   "chains": { "maxStops": 12, "maxPerAccount": 50, "nameMaxChars": 60 },
   "labels": {
     "order": ["free", "family", "age", "length", "stepFree", "pets"],
