@@ -233,6 +233,7 @@
         "tag": "amenity=restaurant",
         "glyph": "utensils",
         "category": "food",
+        "chains": { "maxStops": 12, "maxPerAccount": 50, "nameMaxChars": 60 },
         "labels": { "pl": "Restauracja", "en": "Restaurant" }
       },
       {

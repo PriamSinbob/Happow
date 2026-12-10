@@ -530,6 +530,14 @@ export const appConfigSchema = z.object({
     /** Reminders sent in one tick at most; the rest go on the next. */
     maxPerTick: z.number().int().positive(),
   }),
+  /** Chains of events and places (PLAN.md step 10). */
+  chains: z
+    .object({
+      maxStops: z.number().int().min(2).max(50),
+      maxPerAccount: z.number().int().positive(),
+      nameMaxChars: z.number().int().min(1).max(60),
+    })
+    .default({ maxStops: 12, maxPerAccount: 50, nameMaxChars: 60 }),
   /** Quick-view labels on rows and cards (PLAN.md step 9). */
   labels: z
     .object({

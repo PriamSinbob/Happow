@@ -22,6 +22,7 @@ import { ApiError, cached, json, noStore, sha256, type Limit, type Need } from '
 import { moderationRoutes } from './moderation.js';
 import { organiserRoutes } from './organisers.js';
 import { placeEditRoutes } from './placeEdits.js';
+import { chainRoutes } from './chains.js';
 import { privateRoutes } from './private.js';
 import { reminderRoutes } from './reminders.js';
 import { routingRoutes } from './routing.js';
@@ -193,6 +194,7 @@ export function createApi(env: ApiEnv, deps: ApiDeps = {}) {
     organisers,
     award,
   });
+  const chainApi = chainRoutes({ config, need, requireUser });
   const placeEdits = placeEditRoutes({
     config,
     need,
@@ -312,6 +314,9 @@ export function createApi(env: ApiEnv, deps: ApiDeps = {}) {
       if (head === 'search' && method === 'GET' && !rest.length) return await follows.search(req);
       if (head === 'follows' && method === 'POST' && sub === 'match')
         return await follows.match(req);
+      if (head === 'me' && sub === 'chains' && method === 'GET' && rest.length === 1)
+        return await chainApi.mine(req);
+      if (head === 'chains') return await chainApi.chains(req, rest);
       if (head === 'me' && sub === 'places' && method === 'GET') {
         // The hosting face: places this account added or changed.
         const user = await requireUser(req);

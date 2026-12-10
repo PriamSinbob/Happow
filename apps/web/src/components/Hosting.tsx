@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { LatLng, MyPlace } from '@happow/core';
+import type { ChainRow, ChainSummaryRow, LatLng, MyPlace } from '@happow/core';
+import { loadChain, myChains } from '../chains';
+import { ChainSheet } from './Chains';
 import { useAccount } from '../account';
 import { api } from '../api';
 import { accessToken } from '../auth';
@@ -28,7 +30,10 @@ export function HostingFace({
   onShowPlace,
   onSignIn,
   showGroups = true,
+  onChain,
 }: {
+  /** Shows a chain on the map; absent while the chains feature is off (PLAN.md step 10). */
+  onChain?: (id: number) => void;
   /** The groups feature's switch (PLAN.md step 5). */
   showGroups?: boolean;
   onAdd: (what: 'event' | 'place') => void;
@@ -41,6 +46,10 @@ export function HostingFace({
   const [events, setEvents] = useState<MyEvent[] | null>(null);
   const [places, setPlaces] = useState<MyPlace[] | null>(null);
   const [groups, setGroups] = useState<GroupWithEvents[] | null>(null);
+  const [chains, setChains] = useState<ChainSummaryRow[] | null>(null);
+  // The chain sheet: a new chain ({}), or one being changed.
+  const [sheet, setSheet] = useState<{ chain?: ChainRow } | null>(null);
+  const [seq, setSeq] = useState(0);
 
   useEffect(() => {
     if (!member) return;
@@ -59,12 +68,29 @@ export function HostingFace({
       live = false;
     };
   }, [member]);
+  const chainsOn = !!onChain;
+  useEffect(() => {
+    if (!member || !chainsOn) return;
+    let live = true;
+    myChains().then(
+      (v) => live && setChains(v),
+      () => live && setChains([]),
+    );
+    return () => {
+      live = false;
+    };
+  }, [member, chainsOn, seq]);
 
   const when = (iso: string) =>
     `${formatDay(iso, region.timezone, lang)} · ${formatTime(iso, region.timezone, lang)}`;
+  // Your events: private ones you own, ones you organise and ones you added.
   const upcoming = (events ?? []).filter(
-    (e) => (e.role === 'owner' || e.role === 'organiser') && new Date(e.endAt) > new Date(),
+    (e) =>
+      (e.role === 'owner' || e.role === 'organiser' || e.role === 'contributor') &&
+      new Date(e.endAt) > new Date(),
   );
+  // What a chain may link: your public events (organised or added) and your places.
+  const chainable = upcoming.filter((e) => e.visibility === 'public' && e.role !== 'owner');
   const guests = upcoming.filter((e) => e.visibility === 'private' && e.guests);
   const own = (groups ?? []).filter((g) => g.own);
 
@@ -182,6 +208,55 @@ export function HostingFace({
             )}
           </section>
 
+          {onChain && (
+            <section className="hosting__part" aria-labelledby="hosting-chains">
+              <h3 id="hosting-chains" className="contrib__title">
+                {t('chains.title')}
+              </h3>
+              {chains === null ? (
+                <p className="muted">{t('account.loading')}</p>
+              ) : chains.length ? (
+                <ul className="my-events">
+                  {chains.map((c) => (
+                    <li key={c.id} className="my-events__row">
+                      <button
+                        type="button"
+                        className="my-events__open"
+                        onClick={() => onChain(c.id)}
+                      >
+                        <span className="my-events__title">
+                          <Icon name="link" size={13} /> {c.name}
+                        </span>
+                        <span className="my-events__meta">
+                          {t('chains.stops', { count: c.stops })}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label={t('chains.edit')}
+                        onClick={() =>
+                          void loadChain(c.id).then(
+                            (chain) => setSheet({ chain }),
+                            () => {},
+                          )
+                        }
+                      >
+                        <Icon name="pencil" size={14} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="muted">{t('chains.none')}</p>
+              )}
+              <button type="button" className="btn btn--inline" onClick={() => setSheet({})}>
+                <Icon name="plus" size={16} />
+                {t('chains.new')}
+              </button>
+            </section>
+          )}
+
           {showGroups && (
             <section className="hosting__part" aria-labelledby="hosting-groups">
               <h3 id="hosting-groups" className="contrib__title">
@@ -213,6 +288,18 @@ export function HostingFace({
             </section>
           )}
         </>
+      )}
+      {sheet && (
+        <ChainSheet
+          chain={sheet.chain}
+          events={chainable}
+          places={places ?? []}
+          onSaved={() => {
+            setSheet(null);
+            setSeq((n) => n + 1);
+          }}
+          onClose={() => setSheet(null)}
+        />
       )}
     </div>
   );

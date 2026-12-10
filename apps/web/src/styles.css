@@ -4802,3 +4802,102 @@ a.row {
 .quick-label svg {
   vertical-align: -2px;
 }
+
+/* Chains (PLAN.md step 10): chips on a card, the panel of an isolated chain, the stop picker. */
+.chain-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chain-panel {
+  display: grid;
+  gap: 10px;
+}
+.chain-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chain-panel__head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chain-panel__count {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.chain-panel__stops {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+.chain-stop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.chain-stop.is-next {
+  color: var(--ink);
+  font-weight: 600;
+}
+.chain-stop__mark {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+}
+.chain-stop.is-visited .chain-stop__mark {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+.chain-panel__next {
+  display: grid;
+  gap: 8px;
+}
+.chain-pick {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  align-items: center;
+  column-gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+}
+.chain-pick .my-events__meta {
+  grid-column: 2;
+}
+.chain-pick__n {
+  grid-row: span 2;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  font-size: 12px;
+}
+.chain-pick.is-picked .chain-pick__n {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
