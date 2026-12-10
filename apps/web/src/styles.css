@@ -4719,8 +4719,9 @@ a.row {
   gap: 16px;
   width: 100%;
 }
-.feature-switch {
+.about__row.feature-switch {
   display: flex;
+  flex-direction: row;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
