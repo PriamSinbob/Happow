@@ -1105,6 +1105,16 @@ export const en = {
   'timeline.yesterday': 'Yesterday',
   'yesterday.again': 'Do it again',
   'yesterday.followHint': 'Follow the artists above to hear when they are back.',
+  'deals.title': 'Deals',
+  'deals.add': 'Add a deal',
+  'deals.label': 'What is the deal',
+  'deals.labelHint': 'Happy hour: beer 9 zł',
+  'deals.hours': 'When it runs',
+  'deals.save': 'Add the deal',
+  'deals.remove': 'Remove the deal "{label}"',
+  'error.too_many_deals': 'This place has as many deals as it can hold. Remove one first.',
+  'mod.deals': 'Deals added this week ({count})',
+  'mod.removeDeal': 'Remove the deal',
 } as const;
 
 export type MessageKey = keyof typeof en;

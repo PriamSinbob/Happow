@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { openState, formatOpeningHours, parseOpeningHours } from '../src';
+import { nextOpening, openState, formatOpeningHours, parseOpeningHours } from '../src';
 
 const tz = 'Europe/Warsaw';
 /** A local wall-clock time in the week of Mon 9 Nov 2026 (CET, UTC+1). */
@@ -91,5 +91,34 @@ describe('opening hours', () => {
     );
     expect(formatOpeningHours(parseOpeningHours('Mo-Su 00:00-24:00')!)).toBe('24/7');
     expect(formatOpeningHours(parseOpeningHours('Mo off')!)).toBe('off');
+  });
+});
+
+describe('the next opening (deals ahead of time)', () => {
+  const week = parseOpeningHours('Th 17:00-19:00')!;
+  it('finds the next start within the days asked, across the week end', () => {
+    expect(nextOpening(week, at(0, '12:00'), tz, 7)).toEqual({
+      start: at(3, '17:00'),
+      end: at(3, '19:00'),
+    });
+    // Friday: next Thursday is six days on.
+    expect(nextOpening(week, at(4, '12:00'), tz, 7)?.start).toEqual(at(10, '17:00'));
+    expect(nextOpening(week, at(0, '12:00'), tz, 2)).toBeNull();
+  });
+  it('skips the span already running', () => {
+    expect(nextOpening(week, at(3, '18:00'), tz, 7)?.start).toEqual(at(10, '17:00'));
+  });
+});
+
+describe('the next opening across a clock change', () => {
+  it('keeps the wall-clock time when the clocks go back in between', () => {
+    // Fri 23 Oct 2026 12:00 CEST; the clocks go back on Sun 25 Oct.
+    const next = nextOpening(
+      parseOpeningHours('Th 17:00-19:00')!,
+      new Date('2026-10-23T12:00:00+02:00'),
+      tz,
+      7,
+    );
+    expect(next?.start).toEqual(new Date('2026-10-29T17:00:00+01:00'));
   });
 });

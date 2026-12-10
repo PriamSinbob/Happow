@@ -213,3 +213,4 @@ What the build of [PLAN.md](PLAN.md) added to the database, step by step. Every 
 | 4 Two faces    | none (`my_places` reads `place_log`)      | The hosting face lists the places you added or edited, newest first                                                  |
 | 5 Welcome      | none (on the device: `happow:onboarding`) | Feature switches, app opens, offers made and the welcome; a device with older Happow data keeps everything on        |
 | 6 Yesterday    | none                                      | Reads the events kept after they end (`/api/area?past=1`); "Do it again" reuses add-again                            |
+| 7 Deals        | `place_deals`                             | A place's deals: label, weekly hours (opening_hours syntax), adder, removal; adds and removals go to `place_log`     |

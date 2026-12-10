@@ -165,5 +165,24 @@ export function areaRoutes({ config, db, now }: AreaDeps) {
     });
   }
 
-  return { area, places, unknownPlaces };
+  /**
+   * GET /api/places/deals?lat&lng&r → {deals: [{id, placeId, label, hours}]}: the live deals of
+   * the open places on the same grid, cached like the places (PLAN.md step 7). The phone works out
+   * which run at the chosen time.
+   */
+  async function deals(req: Request): Promise<Response> {
+    if (!db) throw new ApiError(503, 'not_configured');
+    const { key } = areaKey(req);
+    const rows = await db.rpc<unknown>('deals_area', {
+      lat: key.lat,
+      lng: key.lng,
+      radius_m: key.radiusM + areaSlackM(key.lat, refresh),
+      max_deals: config.app.deals.maxPerArea,
+    });
+    return cached(req, JSON.stringify({ deals: rows }), {
+      'cache-control': `public, max-age=${Math.round(config.app.places.cacheMinutes * 60)}`,
+    });
+  }
+
+  return { area, places, unknownPlaces, deals };
 }

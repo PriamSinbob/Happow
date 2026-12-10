@@ -360,6 +360,7 @@
     "endedNearbyMax": 5,
     "endedLabel": { "pl": "Zakończone", "en": "Ended" }
   },
+  "deals": { "maxPerPlace": 5, "labelMaxChars": 40, "aheadDays": 7, "maxPerArea": 2000 },
   "yesterday": { "hours": 24 },
   "onboarding": {
     "on": [],

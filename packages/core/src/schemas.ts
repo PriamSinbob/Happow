@@ -526,6 +526,16 @@ export const appConfigSchema = z.object({
     /** Reminders sent in one tick at most; the rest go on the next. */
     maxPerTick: z.number().int().positive(),
   }),
+  /** Deals on places (PLAN.md step 7). */
+  deals: z
+    .object({
+      maxPerPlace: z.number().int().positive(),
+      labelMaxChars: z.number().int().min(1).max(60),
+      /** A deal that is not on at the chosen time shows its next start this many days ahead. */
+      aheadDays: z.number().int().min(1).max(7),
+      maxPerArea: z.number().int().positive(),
+    })
+    .default({ maxPerPlace: 5, labelMaxChars: 40, aheadDays: 7, maxPerArea: 2000 }),
   /** Yesterday (PLAN.md step 6): how far back the Today line runs. */
   yesterday: z.object({ hours: z.number().int().min(1).max(48) }).default({ hours: 24 }),
   /** The welcome and the feature offers (PLAN.md step 5). */

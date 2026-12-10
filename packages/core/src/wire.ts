@@ -46,6 +46,7 @@ export const API_ERROR_CODES = [
   'too_many_groups',
   'too_many_contacts',
   'too_many_members',
+  'too_many_deals',
   'already_claimed',
   'own_item',
   'reminder_refused',
@@ -96,6 +97,21 @@ export interface Prefill {
   entry: EntryType | null;
   /** Names as printed, one per line in the form. */
   performers: string[];
+}
+
+/** A deal on a place (GET /api/places/deals, PLAN.md step 7); `hours` in opening_hours syntax. */
+export interface DealRow {
+  id: number;
+  placeId: string;
+  label: string;
+  hours: string;
+}
+
+/** A deal in the moderators' look at the last week (GET /api/moderation → `deals`). */
+export interface RecentDealRow extends DealRow {
+  placeName: string;
+  /** When it was added, ISO 8601. */
+  at: string;
 }
 
 /** A place whose opening hours are unknown (GET /api/places/unknown). */

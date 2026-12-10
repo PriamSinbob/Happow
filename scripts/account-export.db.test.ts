@@ -18,6 +18,7 @@ const EXPORTED: Record<string, string> = {
   attendance: 'attendance',
   claims: 'claims',
   contact_group_members: 'groups',
+  place_deals: 'deals',
   contact_groups: 'groups',
   contact_links: 'contactLinks',
   contacts: 'contacts',

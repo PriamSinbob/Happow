@@ -4754,3 +4754,29 @@ a.row {
   stroke-dasharray: 2 2;
   opacity: 0.5;
 }
+
+/* Deals on a place (PLAN.md step 7): one line each, the one on now in ink. */
+.deals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.deal {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.deal.is-on {
+  color: var(--ink);
+}
+.deal__label {
+  font-weight: 600;
+}
+.deal__when {
+  margin-left: auto;
+  white-space: nowrap;
+}

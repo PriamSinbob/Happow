@@ -22,6 +22,7 @@ import { storage } from './storage';
 export const BUILT: readonly Feature[] = [
   'groups',
   'yesterday',
+  'deals',
   'follows',
   'atlas',
   'dice',

@@ -156,3 +156,37 @@ export function openState(week: OpeningWeek, at: Date, timeZone: string): OpenSt
   const floor = Math.floor(at.getTime() / 60_000) * 60_000;
   return { open: true, closesAt: new Date(floor + (end - now) * 60_000) };
 }
+
+/**
+ * The next span of the week that starts after `at`, within `withinDays`: when a deal runs next
+ * (PLAN.md step 7). Null when none starts in that time. Wall-clock minutes, like `openState`.
+ */
+export function nextOpening(
+  week: OpeningWeek,
+  at: Date,
+  timeZone: string,
+  withinDays: number,
+): { start: Date; end: Date } | null {
+  const { day, minute } = localMinute(at, timeZone);
+  const now = day * DAY_MIN + minute;
+  const floor = Math.floor(at.getTime() / 60_000) * 60_000;
+  let best: [number, number] | null = null;
+  for (let w = 0; w <= 2; w++)
+    for (let d = 0; d < 7; d++)
+      for (const [s, e] of week[d]!) {
+        const start = (w * 7 + d) * DAY_MIN + s;
+        if (start <= now || start - now > withinDays * DAY_MIN) continue;
+        if (!best || start < best[0]) best = [start, (w * 7 + d) * DAY_MIN + e];
+      }
+  if (!best) return null;
+  // Up to a week ahead a clock change may fall between: shift to the wall-clock minute asked for.
+  const WEEK = 7 * DAY_MIN;
+  const exact = (wall: number) => {
+    const guess = new Date(floor + (wall - now) * 60_000);
+    const got = localMinute(guess, timeZone);
+    let diff = ((((wall % WEEK) - (got.day * DAY_MIN + got.minute)) % WEEK) + WEEK) % WEEK;
+    if (diff > WEEK / 2) diff -= WEEK;
+    return Math.abs(diff) <= 12 * 60 ? new Date(guess.getTime() + diff * 60_000) : guess;
+  };
+  return { start: exact(best[0]), end: exact(best[1]) };
+}

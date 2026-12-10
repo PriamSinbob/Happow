@@ -75,6 +75,8 @@ import { ListView } from './components/ListView';
 import { MapAddButton } from './components/AddButton';
 import { EmptyArea, HostingFace } from './components/Hosting';
 import { FeatureOffer, Welcome } from './components/Welcome';
+import { AddDealSheet } from './components/Deals';
+import { useDeals } from './deals';
 import { FollowedGroup, FollowedScreen, SearchPanel } from './components/Follow';
 import { useFollowMatches, useFollowSync } from './follows';
 import { MapView } from './components/MapView';
@@ -390,6 +392,9 @@ export function App() {
   // of the line, not in "my plans", not with live-only on. An event at a place takes its pin.
   const showPlaces = !stepped && !inPlans && !liveOnly;
   const allPlaces = usePlaces(searchCenter, showPlaces);
+  // Deals on places (PLAN.md step 7): on the place card at the time looked at, never a pin.
+  const dealsByPlace = useDeals(searchCenter, on('deals') && showPlaces);
+  const [dealPlace, setDealPlace] = useState<string | null>(null);
   const placesOnMap = useMemo(
     () =>
       showPlaces
@@ -1125,6 +1130,12 @@ export function App() {
                   ? setPlaceEdit('signIn')
                   : void changePlace(openPlace.id, { closed: false }).catch(console.error)
               }
+              deals={dealsByPlace.get(openPlace.id)}
+              onAddDeal={
+                on('deals')
+                  ? () => (needsSignIn ? setPlaceEdit('signIn') : setDealPlace(openPlace.id))
+                  : undefined
+              }
               onPrivateEvent={() => {
                 setEventPlace({
                   id: openPlace.id,
@@ -1267,6 +1278,7 @@ export function App() {
           onClose={close}
         />
       )}
+      {dealPlace && <AddDealSheet placeId={dealPlace} onClose={() => setDealPlace(null)} />}
       {welcome && <Welcome onDone={() => setWelcome(false)} />}
       {offer && idle && !on(offer) && (
         <FeatureOffer feature={offer} onClose={() => setOffer(null)} />
