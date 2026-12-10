@@ -80,6 +80,15 @@ export default {
   async fetch(request: Request, env: ApiEnv & AssetsEnv): Promise<Response> {
     // Config parsing and clients are reused across requests in the same isolate.
     const { pathname } = new URL(request.url);
+    // Built files: a missing one is a 404, never the app's index.html. The single-page fallback
+    // used to answer an old or not-yet-deployed /assets/*.css with the page itself (200, HTML), and
+    // the service worker precached that as the stylesheet: the app showed unstyled until the
+    // device's site data was cleared.
+    if (pathname.startsWith('/assets/')) {
+      const res = await env.ASSETS.fetch(request);
+      if (!res.headers.get('content-type')?.startsWith('text/html')) return res;
+      return new Response('not found', { status: 404, headers: { 'cache-control': 'no-store' } });
+    }
     if (pathname.startsWith('/e/')) {
       eventPage ??= createEventPage(env);
       const id = eventIdFromPath(pathname);
