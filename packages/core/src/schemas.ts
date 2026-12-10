@@ -530,6 +530,24 @@ export const appConfigSchema = z.object({
     /** Reminders sent in one tick at most; the rest go on the next. */
     maxPerTick: z.number().int().positive(),
   }),
+  /** The help button (PLAN.md step 12). */
+  help: z
+    .object({
+      maxPeople: z.number().int().min(1).max(50),
+      /** Offered first, as a call, before the alert is sent. */
+      emergencyNumber: z.string().regex(/^[0-9]{2,6}$/),
+      endAfterMinutes: z.number().int().min(5).max(240),
+      /** How often the location is sent while the alert is on, and helpers' maps look. */
+      updateSeconds: z.number().int().min(10).max(300),
+      startsPerHour: z.number().int().positive(),
+    })
+    .default({
+      maxPeople: 10,
+      emergencyNumber: '112',
+      endAfterMinutes: 60,
+      updateSeconds: 30,
+      startsPerHour: 10,
+    }),
   /** Last seats for tonight (PLAN.md step 11). */
   lastSeats: z
     .object({

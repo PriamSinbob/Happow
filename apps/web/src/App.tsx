@@ -20,6 +20,7 @@ import {
   type LatLng,
   type NearbyEvent,
   type ChainRow,
+  type HelpPersonRow,
   type PlanView,
 } from '@happow/core';
 import { trackView } from './analytics';
@@ -80,6 +81,8 @@ import { AddDealSheet } from './components/Deals';
 import { ChainPanel } from './components/Chains';
 import { loadChain } from './chains';
 import { SeatsContext, useSeats } from './seats';
+import { HelpActiveBar, HelpButton, HelpWatchBar } from './components/Help';
+import { loadHelpPeople, useHelpActive, useHelpLocation, useHelpWatch } from './help';
 import { useDeals } from './deals';
 import { FollowedGroup, FollowedScreen, SearchPanel } from './components/Follow';
 import { useFollowMatches, useFollowSync } from './follows';
@@ -538,6 +541,32 @@ export function App() {
   const filtered = filters.activeCount > 0;
   const [route, go] = useRoute();
   const { needsTerms, status: accountStatus, member } = useAccount();
+  // The help button (PLAN.md step 12): your list, your alert, and alerts you are asked to watch.
+  const helpOn = on('help') && member;
+  const [helpPeople, setHelpPeople] = useState<HelpPersonRow[]>([]);
+  useEffect(() => {
+    if (!helpOn) return;
+    let live = true;
+    loadHelpPeople().then(
+      (p) => live && setHelpPeople(p),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [helpOn]);
+  const helpActive = useHelpActive();
+  useHelpLocation(helpActive);
+  const helpAlerts = useHelpWatch(helpOn);
+  const helpDots = useMemo(
+    () =>
+      helpAlerts.flatMap((a) =>
+        a.lat !== null && a.lng !== null
+          ? [{ id: a.id, name: a.name, lat: a.lat, lng: a.lng }]
+          : [],
+      ),
+    [helpAlerts],
+  );
   // Yesterday's "Do it again": the account's own added events (the last 30 days) by event id,
   // with the submission the add form copies. Everyone else follows the artist instead.
   const yesterdayOn = on('yesterday');
@@ -824,6 +853,7 @@ export function App() {
             pinMode={pinMode}
             went={went}
             seats={seatIds}
+            helpDots={helpDots}
             // A pin with several events is selected through any one of them.
             selectedId={selectedId ?? placeIds?.[0] ?? null}
             // A tap on the bare map (null) closes whatever card is open.
@@ -1373,6 +1403,22 @@ export function App() {
             onClose={close}
           />
         )}
+        {helpActive && <HelpActiveBar endsAt={helpActive} />}
+        <HelpWatchBar
+          alerts={helpAlerts}
+          onShow={(p) => {
+            clearCards();
+            setView('map');
+            setFlyTo((f) => ({ point: p, seq: (f?.seq ?? 0) + 1 }));
+          }}
+        />
+        {helpOn && helpPeople.length > 0 && !helpActive && view === 'map' && !card && !route && (
+          <HelpButton
+            people={helpPeople.length}
+            at={location.position ?? null}
+            bottom={timelineHeight}
+          />
+        )}
         {dealPlace && <AddDealSheet placeId={dealPlace} onClose={() => setDealPlace(null)} />}
         {welcome && <Welcome onDone={() => setWelcome(false)} />}
         {offer && idle && !on(offer) && (
@@ -1425,6 +1471,7 @@ export function App() {
               setWelcome(true);
             }}
             showGroups={on('groups')}
+            onHelpPeople={helpOn ? setHelpPeople : undefined}
           />
         )}
         {addChoice && (

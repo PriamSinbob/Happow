@@ -1144,6 +1144,24 @@ export const en = {
   'seats.leftDoor':
     '{count, plural, one {# seat left tonight} other {# seats left tonight}} · door {price}',
   'error.not_tonight': 'Seats can be released only on the day, until the event ends.',
+  'help.peopleTitle': 'Help button',
+  'help.peopleHint':
+    'Up to {max} people who have you in their contacts too. Only they are alerted, and only when you press the help button.',
+  'help.noContacts': 'No contacts yet who have you too. Share your contact link first.',
+  'help.savePeople': 'Save the list',
+  'help.button': 'Help',
+  'help.title': 'Help',
+  'help.call': 'Call {number}',
+  'help.alertHint':
+    'Or alert the people on your list: a notification and a blinking dot where you are on their maps, for {minutes} minutes or until you say you are safe.',
+  'help.send': '{count, plural, one {Alert # person} other {Alert # people}}',
+  'help.on': 'Your help alert is on until {time}',
+  'help.safe': "I'm safe",
+  'help.asked': '{name} asked for help at {time}',
+  'help.show': 'Show',
+  'help.noLocation': 'No location yet',
+  'help.dot': '{name} asked for help here',
+  'error.no_helpers': 'Choose the people to alert in settings first.',
 } as const;
 
 export type MessageKey = keyof typeof en;

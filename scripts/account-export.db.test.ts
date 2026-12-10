@@ -19,6 +19,8 @@ const EXPORTED: Record<string, string> = {
   chains: 'chains',
   claims: 'claims',
   contact_group_members: 'groups',
+  help_alerts: 'help',
+  help_people: 'help',
   last_seats: 'seats',
   place_deals: 'deals',
   contact_groups: 'groups',

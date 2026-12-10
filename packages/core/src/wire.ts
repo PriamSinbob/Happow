@@ -49,6 +49,7 @@ export const API_ERROR_CODES = [
   'too_many_deals',
   'too_many_chains',
   'not_tonight',
+  'no_helpers',
   'already_claimed',
   'own_item',
   'reminder_refused',
@@ -99,6 +100,24 @@ export interface Prefill {
   entry: EntryType | null;
   /** Names as printed, one per line in the form. */
   performers: string[];
+}
+
+/** Someone on your help list (GET /api/help, PLAN.md step 12). */
+export interface HelpPersonRow {
+  id: string;
+  name: string | null;
+}
+
+/** An alert on now from someone who has you on their help list (GET /api/help/watch). */
+export interface HelpAlertRow {
+  id: string;
+  name: string | null;
+  startedAt: string;
+  endsAt: string;
+  /** Null until the phone sent a location. */
+  lat: number | null;
+  lng: number | null;
+  locatedAt: string | null;
 }
 
 /** Seats left tonight at an event (GET /api/seats, PLAN.md step 11); only while seats > 0. */

@@ -24,6 +24,7 @@ export const BUILT: readonly Feature[] = [
   'yesterday',
   'deals',
   'chains',
+  'help',
   'follows',
   'atlas',
   'dice',
