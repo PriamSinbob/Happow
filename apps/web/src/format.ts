@@ -104,3 +104,10 @@ export function formatCountdown(iso: string, now: Date, lang: Language): string 
   if (h < 48) return rtf.format(h, 'hour');
   return rtf.format(Math.round(h / 24), 'day');
 }
+
+/** "2 h 10 min" / "45 min": numerals and units, the same in every language. */
+export function formatDuration(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h ? (m ? `${h} h ${m} min` : `${h} h`) : `${m} min`;
+}

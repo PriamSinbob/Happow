@@ -1,3 +1,4 @@
+import { QuickLabels } from './Labels';
 import { useUnread } from '../updates';
 import { Fragment, useState } from 'react';
 import {
@@ -167,6 +168,7 @@ export function TimeRow({
             <Marks ev={ev} />
           </span>
           <span className="tt-row__meta">
+            <QuickLabels ev={ev} />
             <Glyph id={glyphOf(ev)} size={13} />
             <span>{[otherDay, ev.venue?.name, walk].filter(Boolean).join(' · ')}</span>
             {tag && <span className="badge badge--going">{tag}</span>}
@@ -203,7 +205,14 @@ function VenueLine({ ev, now, anchor, onSelect, mixed }: LineProps & { mixed: bo
             {ev.title}
             <Marks ev={ev} />
           </span>
-          {otherDay && <span className="tt-row__meta">{otherDay}</span>}
+          {otherDay ? (
+            <span className="tt-row__meta">
+              <QuickLabels ev={ev} />
+              {otherDay}
+            </span>
+          ) : (
+            <QuickLabels ev={ev} className="tt-row__meta" />
+          )}
         </span>
         {price && <span className="row__price">{price}</span>}
       </button>

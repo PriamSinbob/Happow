@@ -4780,3 +4780,21 @@ a.row {
   margin-left: auto;
   white-space: nowrap;
 }
+
+/* Quick-view labels (PLAN.md step 9): small wordless marks on rows and cards. */
+.quick-labels {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.quick-label {
+  display: inline-flex;
+  align-items: center;
+}
+.quick-label svg {
+  vertical-align: -2px;
+}

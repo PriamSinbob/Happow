@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import type { NearbyEvent } from '@happow/core';
-import { categoriesById } from '../config';
 import { useI18n, type MessageKey } from '../i18n';
 import { CategoryIcon, FlagNotice, GoButtons, useEventText } from './EventMeta';
 import { Glyph, Icon } from './Icons';
@@ -9,6 +8,7 @@ import { CardUpdates } from './Posts';
 import { PartyNotice } from './OpenPlaceCard';
 import { InsideBlock } from './Inside';
 import { useFeatures } from '../features';
+import { isFamily, QuickLabels } from './Labels';
 import type { OpenPlace } from '../places';
 import { en as RULE_KEYS } from '../i18n/en';
 
@@ -35,11 +35,6 @@ type RuleFields = Pick<NearbyEvent, 'rules' | 'ageMin' | 'family'> & {
   /** Family mode let it through without age data. */
   familyUnconfirmed?: boolean;
 };
-
-/** Family events: marked so, or in a category that is always for families (kids). */
-const isFamily = (ev: RuleFields) =>
-  !!ev.family ||
-  (ev.family === null && !!ev.categoryIds?.some((c) => categoriesById.get(c)?.family === 'yes'));
 
 /** Age limit, family mark and the source's free-text rules, one line each. */
 function ruleItems(
@@ -154,6 +149,7 @@ export function EventCard({
         {ended && <span className="badge">{t('event.ended')}</span>}
         {when}
         {price && <span className="event-card__price">{price}</span>}
+        <QuickLabels ev={ev} only={['free', 'length']} />
       </p>
       {ev.venue && (
         <p className="event-card__venue">

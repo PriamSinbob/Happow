@@ -56,6 +56,7 @@ _The owner is personally responsible for Happow, possibly under their business d
 
 1. **Claim check on public events:** confirm that a claim is verified by a code on the organiser's own site, or by a moderator.
 2. **Icons awaiting the owner's OK:** Tabler heart ♡ and star ★ (follows), and lock, users, pencil and message (organisers and private events; lock also replaced the shield on the Private view).
+   - Quick-view labels (PLAN.md step 9) reuse ticketFree, family, wheelchair and paw; "outdoors" waits for a glyph (a sun or a tree) and for a field that says it (no source or form gives one yet).
    - The building drawing for "where inside" (PLAN.md step 2): floors as rows, the stair or lift shaft in the middle, the floor shaded and a dot on its side. Drawn in code (`Inside.tsx`), not an icon set.
 3. **Map tiles:** OpenFreeMap has no SLA and the raster fallback uses tile.openstreetmap.org; decide whether that is acceptable for public traffic.
 4. **Real-phone pass** on iOS Safari and Android Chrome (list in [FUTURE.md](FUTURE.md) → Map and UX).
