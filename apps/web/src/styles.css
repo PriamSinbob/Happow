@@ -343,6 +343,16 @@ button {
     display: inline-flex;
   }
 }
+/* Narrow phones: the add pill is the plus alone and the gaps close up, so the top row fits. */
+@media (max-width: 409px) {
+  .hud-top,
+  .hud-top__end {
+    gap: 6px;
+  }
+  .map-add__motif {
+    display: none;
+  }
+}
 /* The grid a hold opens under the top row: glyphs only, the current one ringed. */
 .pick-grid {
   position: absolute;
@@ -4619,4 +4629,52 @@ a.row {
 .group-events .my-events__row.link-btn {
   width: 100%;
   text-align: left;
+}
+
+/* The hosting face (PLAN.md step 4): your events, guests, places and groups, with Add first. */
+.hosting {
+  padding: 16px 16px 24px;
+  display: grid;
+  gap: 16px;
+}
+.hosting__title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.hosting__add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hosting__part {
+  display: grid;
+  gap: 8px;
+}
+.hosting__empty {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.hosting__empty p {
+  margin: 0;
+}
+
+/* A place with nothing listed: a glass note over the time line, offering to add the first event. */
+.empty-area {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 32px);
+  padding: 8px 8px 8px 14px;
+  border-radius: var(--radius-md);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 0.5px solid var(--hair);
+  box-shadow: var(--rim), var(--shadow-sm);
+  font-size: 0.9rem;
 }

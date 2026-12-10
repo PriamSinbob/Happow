@@ -115,21 +115,22 @@ Push is web push only today; native push is the first server task of the native 
 
 ## Account 🔑
 
-|                                                                                  |                                                                                    |
-| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `POST /api/auth/code-request {email, locale}`                                    | Ask for a sign-in code (with `auth.emailDelivery` `manual` or `app`); always `202` |
-| `POST /api/auth/pending {email, locale}` 🔑?                                     | Sign in at once, waiting for the code → `{ session, email }` (`PendingSession`)    |
-| `POST /api/auth/activate {pendingToken}`                                         | After the real sign-in: fold the waiting account in → `{ merged }`                 |
-| `GET /api/me`                                                                    | Profile, plan, entitlements, this month's usage; `planSource` adds `early_user`    |
-| `PUT /api/me {locale?, termsVersion?, showName?, displayName?, friendsVisible?}` |                                                                                    |
-| `DELETE /api/me`                                                                 | Delete the account                                                                 |
-| `GET /api/me/export`                                                             | Everything the account holds, as a download                                        |
-| `GET /api/me/submissions/:id`                                                    | The account's own form, for "add again"                                            |
-| `GET /api/me/contributions`                                                      | Verified events, impact, trusted status                                            |
-| `POST /api/me/saved {items}`                                                     | Plans synced across devices (`saved.sync`)                                         |
-| `POST /api/me/follows {items}`, `GET/PUT /api/me/follows/alerts`                 | Follows synced; new-date alerts (premium)                                          |
-| `GET/POST/DELETE /api/me/feeds[/:id]`                                            | The account's iCal feeds                                                           |
-| `GET /api/me/claims`, `GET /api/me/events`                                       | Organiser claims and own events                                                    |
+|                                                                                  |                                                                                                                                         |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/auth/code-request {email, locale}`                                    | Ask for a sign-in code (with `auth.emailDelivery` `manual` or `app`); always `202`                                                      |
+| `POST /api/auth/pending {email, locale}` 🔑?                                     | Sign in at once, waiting for the code → `{ session, email }` (`PendingSession`)                                                         |
+| `POST /api/auth/activate {pendingToken}`                                         | After the real sign-in: fold the waiting account in → `{ merged }`                                                                      |
+| `GET /api/me`                                                                    | Profile, plan, entitlements, this month's usage; `planSource` adds `early_user`                                                         |
+| `PUT /api/me {locale?, termsVersion?, showName?, displayName?, friendsVisible?}` |                                                                                                                                         |
+| `DELETE /api/me`                                                                 | Delete the account                                                                                                                      |
+| `GET /api/me/export`                                                             | Everything the account holds, as a download                                                                                             |
+| `GET /api/me/submissions/:id`                                                    | The account's own form, for "add again"                                                                                                 |
+| `GET /api/me/contributions`                                                      | Verified events, impact, trusted status                                                                                                 |
+| `POST /api/me/saved {items}`                                                     | Plans synced across devices (`saved.sync`)                                                                                              |
+| `POST /api/me/follows {items}`, `GET/PUT /api/me/follows/alerts`                 | Follows synced; new-date alerts (premium)                                                                                               |
+| `GET/POST/DELETE /api/me/feeds[/:id]`                                            | The account's iCal feeds                                                                                                                |
+| `GET /api/me/claims`, `GET /api/me/events`                                       | Organiser claims and own events                                                                                                         |
+| `GET /api/me/places`                                                             | `{places: [{id, name, kind, address, lat, lng, added, action, at}]}`: up to 100 places you added or edited, newest first (hosting face) |
 
 **Plans.** `planSource` says where the plan comes from: `account`, `early_access` (the ended promotion), `early_user` (created before `plans.earlyUsers.before`: premium with no end, `planEndsAt` null), `manual`, `trial`, `purchase` or `contribution`. Clients show an unknown source as the plan alone.
 
