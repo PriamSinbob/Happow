@@ -1044,7 +1044,7 @@ export const en = {
     "Anyone with the link can join after agreeing; they are invited to this group's events.",
   'groups.shareText': 'Join "{name}" on Happow',
   'groups.emailsWaiting':
-    "{count, plural, one {# person} other {# people}} in these groups {count, plural, one {is} other {are}} not on Happow yet. Share the group's link: they are invited as they join.",
+    "{count, plural, one {# person in these groups is} other {# people in these groups are}} not on Happow yet. Share the group's link: they are invited as they join.",
   'groups.noEvents': 'Nothing planned yet.',
   'groups.leave': 'Leave the group',
   'groups.joinTitle': 'Join a group',
