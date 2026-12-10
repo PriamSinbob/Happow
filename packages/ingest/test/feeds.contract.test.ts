@@ -26,6 +26,7 @@ function fakeStore(opts: { known?: Set<string>; quotaAfter?: number; feeds?: Due
   const feeds: Partial<FeedStore> = {
     due: async () => opts.feeds ?? [FEED],
     grants: async () => [],
+    createdAt: async () => null,
     knownKeys: async () => new Set(known),
     import: async (a) => {
       if (opts.quotaAfter !== undefined && imported.length >= opts.quotaAfter)

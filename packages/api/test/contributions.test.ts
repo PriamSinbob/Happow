@@ -12,6 +12,7 @@ function backend(rpc: Record<string, Rpc>) {
     usage_take: () => ({ body: true }),
     profile_get: () => ({ body: { displayName: null, locale: 'pl', termsVersion: null } }),
     trusted_recent: () => ({ body: [] }),
+    deals_recent: () => ({ body: [] }),
     place_closed_queue: () => ({ body: [] }),
     moderation_queue: () => ({ body: { submissions: [], reports: [] } }),
     ...submitRpc,
@@ -96,6 +97,7 @@ describe('rewards after moderation', () => {
       resolve_reports: () => ({ body: 1 }),
       contribution_revoke_event: () => ({ body: 3 }),
       trusted_recent: () => ({ body: [{ id: SUB }] }),
+      deals_recent: () => ({ body: [] }),
     });
     const q = await b.api(req('moderation', { token: 'mod-token' }));
     expect((await q.json()).trusted).toEqual([{ id: SUB }]);

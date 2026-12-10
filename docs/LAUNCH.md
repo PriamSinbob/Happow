@@ -56,11 +56,14 @@ _The owner is personally responsible for Happow, possibly under their business d
 
 1. **Claim check on public events:** confirm that a claim is verified by a code on the organiser's own site, or by a moderator.
 2. **Icons awaiting the owner's OK:** Tabler heart ♡ and star ★ (follows), and lock, users, pencil and message (organisers and private events; lock also replaced the shield on the Private view).
+   - The help button (PLAN.md step 12) reuses the Tabler shield on a red round button; the owner may want a dedicated glyph.
+   - Quick-view labels (PLAN.md step 9) reuse ticketFree, family, wheelchair and paw; "outdoors" waits for a glyph (a sun or a tree) and for a field that says it (no source or form gives one yet).
+   - The building drawing for "where inside" (PLAN.md step 2): floors as rows, the stair or lift shaft in the middle, the floor shaded and a dot on its side. Drawn in code (`Inside.tsx`), not an icon set.
 3. **Map tiles:** OpenFreeMap has no SLA and the raster fallback uses tile.openstreetmap.org; decide whether that is acceptable for public traffic.
 4. **Real-phone pass** on iOS Safari and Android Chrome (list in [FUTURE.md](FUTURE.md) → Map and UX).
 
 ## 6. Last
 
-1. **Early users keep premium** ([PURPOSE.md](PURPOSE.md) → Money): `earlyAccess` in `config/plans.json` ended on 2026-11-30, so the promise needs a lasting grant to the first accounts instead (PLAN.md, step 1), and the app tells them openly which features are premium.
+1. **Early users keep premium** ([PURPOSE.md](PURPOSE.md) → Money): built (PLAN.md, step 1). Every account created before `earlyUsers.before` in `config/plans.json` (today 2027-03-01) has premium with no end; set that day to the public launch day. The Premium sheet lists what premium adds, from the plans config.
 2. `analytics.plausibleDomain`: set it if you want visit counts (cookie-free).
 3. `pnpm launch:check` shows nothing blocking. Merge, deploy, and check `/legal/terms`, `/legal/privacy`, `/crawler` on the new domain.

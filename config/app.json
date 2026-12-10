@@ -361,11 +361,44 @@
     "endedNearbyMax": 5,
     "endedLabel": { "pl": "Zakończone", "en": "Ended" }
   },
+  "help": {
+    "maxPeople": 10,
+    "emergencyNumber": "112",
+    "endAfterMinutes": 60,
+    "updateSeconds": 30,
+    "startsPerHour": 10
+  },
+  "lastSeats": { "aheadHours": 12, "maxSeats": 500, "cacheSeconds": 60 },
+  "chains": { "maxStops": 12, "maxPerAccount": 50, "nameMaxChars": 60 },
+  "labels": {
+    "order": ["free", "family", "age", "length", "stepFree", "pets"],
+    "maxOnRow": 3,
+    "maxLengthHours": 6
+  },
+  "repeatVisit": { "withinHours": 4, "laterMinutes": 60 },
+  "deals": { "maxPerPlace": 5, "labelMaxChars": 40, "aheadDays": 7, "maxPerArea": 2000 },
+  "yesterday": { "hours": 24 },
+  "onboarding": {
+    "on": [],
+    "offers": [
+      { "feature": "groups", "afterOpens": 3 },
+      { "feature": "yesterday", "afterOpens": 5 },
+      { "feature": "deals", "afterOpens": 8 },
+      { "feature": "chains", "afterOpens": 12 },
+      { "feature": "follows", "afterOpens": 16 },
+      { "feature": "queue", "afterOpens": 20 },
+      { "feature": "dice", "afterOpens": 25 },
+      { "feature": "atlas", "afterOpens": 30 },
+      { "feature": "help", "afterOpens": 35 }
+    ]
+  },
+  "inside": { "minFloor": -3, "maxFloor": 100, "flatMaxChars": 12, "noteMaxChars": 80 },
   "private": {
     "keepAfterEndDays": 30,
-    "maxContacts": 500,
-    "maxGroups": 20,
-    "maxInvitationsPerEvent": 200,
+    "maxContacts": 2000,
+    "maxGroups": 100,
+    "maxInvitationsPerEvent": 2000,
+    "maxEmailsPerInvite": 100,
     "perHourPerAccount": 120
   },
   "organiser": {
@@ -411,7 +444,7 @@
   "native": {
     "android": { "package": "", "sha256": [], "minVersion": "0.0.0" },
     "ios": { "appId": "", "minVersion": "0.0.0" },
-    "linkPaths": ["/e/*", "/c/*"]
+    "linkPaths": ["/e/*", "/c/*", "/g/*"]
   },
   "site": {
     "url": "https://happow.krasnoroda.workers.dev",

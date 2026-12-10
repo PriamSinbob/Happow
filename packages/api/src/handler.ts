@@ -18,10 +18,13 @@ import { emailSender, type EmailSender } from './email.js';
 import { eventRoutes } from './events.js';
 import { feedRoutes } from './feeds.js';
 import { followRoutes } from './follows.js';
-import { ApiError, cached, json, sha256, type Limit, type Need } from './http.js';
+import { ApiError, cached, json, noStore, sha256, type Limit, type Need } from './http.js';
 import { moderationRoutes } from './moderation.js';
 import { organiserRoutes } from './organisers.js';
 import { placeEditRoutes } from './placeEdits.js';
+import { chainRoutes } from './chains.js';
+import { seatRoutes } from './seats.js';
+import { helpRoutes } from './help.js';
 import { privateRoutes } from './private.js';
 import { reminderRoutes } from './reminders.js';
 import { routingRoutes } from './routing.js';
@@ -158,7 +161,13 @@ export function createApi(env: ApiEnv, deps: ApiDeps = {}) {
     pushSecret,
   });
 
-  const { area, places, unknownPlaces } = areaRoutes({ config, db, now });
+  const {
+    area,
+    places,
+    unknownPlaces,
+    deals: dealsArea,
+    seats: seatsArea,
+  } = areaRoutes({ config, db, now });
   const events = eventRoutes({ config, db });
   const attendance = attendanceRoutes({ config, need, now, limit, userOf: optionalAnyUser });
   const autofill = autofillRoutes({
@@ -193,6 +202,17 @@ export function createApi(env: ApiEnv, deps: ApiDeps = {}) {
     organisers,
     award,
   });
+  const chainApi = chainRoutes({ config, need, requireUser });
+  const setSeats = seatRoutes({ config, need, requireUser });
+  const help = helpRoutes({
+    config,
+    need,
+    requireUser,
+    limit,
+    pushSecret,
+    fetch: doFetch,
+    now,
+  });
   const placeEdits = placeEditRoutes({
     config,
     need,
@@ -212,6 +232,7 @@ export function createApi(env: ApiEnv, deps: ApiDeps = {}) {
     now,
     fetch: doFetch,
     pushSecret,
+    email,
   });
   const reminders = reminderRoutes({ config, need, limit, userOf: optionalAnyUser, pushSecret });
   const walkingRoute = routingRoutes({
@@ -311,11 +332,24 @@ export function createApi(env: ApiEnv, deps: ApiDeps = {}) {
       if (head === 'search' && method === 'GET' && !rest.length) return await follows.search(req);
       if (head === 'follows' && method === 'POST' && sub === 'match')
         return await follows.match(req);
+      if (head === 'me' && sub === 'chains' && method === 'GET' && rest.length === 1)
+        return await chainApi.mine(req);
+      if (head === 'chains') return await chainApi.chains(req, rest);
+      if (head === 'help') return await help(req, rest);
+      if (head === 'seats' && !rest.length && method === 'GET') return await seatsArea(req);
+      if (head === 'seats' && !rest.length && method === 'POST') return await setSeats(req);
+      if (head === 'me' && sub === 'places' && method === 'GET') {
+        // The hosting face: places this account added or changed.
+        const user = await requireUser(req);
+        const places = await need().db.rpc<unknown>('my_places', { p_user: user.id });
+        return json({ places }, 200, noStore);
+      }
       if (head === 'me' && rest.length === 1 && (rest[0] === 'claims' || rest[0] === 'events'))
         return await organisers.mine(req, rest[0]);
       if (head === 'private') return await privateApi.privateEvents(req, rest);
       if (head === 'invitations') return await privateApi.invitations(req, rest);
       if (head === 'contacts') return await privateApi.contacts(req, rest);
+      if (head === 'groups') return await privateApi.groups(req, rest);
       if (head === 'friends') return await privateApi.friends(req, rest);
       if (head === 'events' && method === 'GET' && rest.length === 1)
         return await events.byId(rest[0]!);
@@ -342,6 +376,10 @@ export function createApi(env: ApiEnv, deps: ApiDeps = {}) {
       if (head === 'places' && method === 'GET' && !rest.length) return await places(req);
       if (head === 'places' && method === 'GET' && sub === 'unknown' && rest.length === 1)
         return await unknownPlaces(req);
+      if (head === 'places' && method === 'GET' && sub === 'deals' && rest.length === 1)
+        return await dealsArea(req);
+      if (head === 'places' && rest[0] === 'deals' && method !== 'GET')
+        return await placeEdits.deals(req, rest.slice(1));
       if (head === 'places' && method === 'POST' && !rest.length) return await placeEdits.add(req);
       if (head === 'places' && method === 'POST' && sub === 'change')
         return await placeEdits.change(req);

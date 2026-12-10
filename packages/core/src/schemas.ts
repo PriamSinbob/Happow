@@ -116,6 +116,28 @@ export const timeWindowSchema = z.union([
   }),
 ]);
 
+/** Quick-view labels (PLAN.md step 9), in the order config may change. */
+export const QUICK_LABELS = ['free', 'family', 'age', 'length', 'stepFree', 'pets'] as const;
+export type QuickLabel = (typeof QUICK_LABELS)[number];
+
+/**
+ * Features a new user is offered step by step (PLAN.md step 5): each has a switch in settings.
+ * The map, list, search, time line, reach rail, event detail, save, "I'm going" and adding are
+ * always there.
+ */
+export const FEATURES = [
+  'groups',
+  'yesterday',
+  'deals',
+  'chains',
+  'help',
+  'follows',
+  'atlas',
+  'dice',
+  'queue',
+] as const;
+export type Feature = (typeof FEATURES)[number];
+
 export const appConfigSchema = z.object({
   defaultRegion: z.string(),
   languages: z.array(languageSchema).min(1),
@@ -526,6 +548,97 @@ export const appConfigSchema = z.object({
     /** Reminders sent in one tick at most; the rest go on the next. */
     maxPerTick: z.number().int().positive(),
   }),
+  /** The help button (PLAN.md step 12). */
+  help: z
+    .object({
+      maxPeople: z.number().int().min(1).max(50),
+      /** Offered first, as a call, before the alert is sent. */
+      emergencyNumber: z.string().regex(/^[0-9]{2,6}$/),
+      endAfterMinutes: z.number().int().min(5).max(240),
+      /** How often the location is sent while the alert is on, and helpers' maps look. */
+      updateSeconds: z.number().int().min(10).max(300),
+      startsPerHour: z.number().int().positive(),
+    })
+    .default({
+      maxPeople: 10,
+      emergencyNumber: '112',
+      endAfterMinutes: 60,
+      updateSeconds: 30,
+      startsPerHour: 10,
+    }),
+  /** Last seats for tonight (PLAN.md step 11). */
+  lastSeats: z
+    .object({
+      /** Seats can be released this many hours before the start, and until the end. */
+      aheadHours: z.number().int().min(1).max(24),
+      maxSeats: z.number().int().positive(),
+      /** How long the seats read is cached: short, seats go fast. */
+      cacheSeconds: z.number().int().min(10).max(600),
+    })
+    .default({ aheadHours: 12, maxSeats: 500, cacheSeconds: 60 }),
+  /** Chains of events and places (PLAN.md step 10). */
+  chains: z
+    .object({
+      maxStops: z.number().int().min(2).max(50),
+      maxPerAccount: z.number().int().positive(),
+      nameMaxChars: z.number().int().min(1).max(60),
+    })
+    .default({ maxStops: 12, maxPerAccount: 50, nameMaxChars: 60 }),
+  /** Quick-view labels on rows and cards (PLAN.md step 9). */
+  labels: z
+    .object({
+      order: z
+        .array(z.enum(QUICK_LABELS))
+        .refine((o) => new Set(o).size === o.length, 'each label once'),
+      maxOnRow: z.number().int().min(0).max(6),
+      /** A length is labelled only up to this many hours (not on a month-long exhibition). */
+      maxLengthHours: z.number().positive(),
+    })
+    .default({
+      order: ['free', 'family', 'age', 'length', 'stepFree', 'pets'],
+      maxOnRow: 3,
+      maxLengthHours: 6,
+    }),
+  /** Repeat visits look wider (PLAN.md step 8), on the device only. */
+  repeatVisit: z
+    .object({
+      withinHours: z.number().min(0.5).max(24),
+      /** Already at the widest reach: this much later on the time line instead. */
+      laterMinutes: z.number().int().min(5).max(240),
+    })
+    .default({ withinHours: 4, laterMinutes: 60 }),
+  /** Deals on places (PLAN.md step 7). */
+  deals: z
+    .object({
+      maxPerPlace: z.number().int().positive(),
+      labelMaxChars: z.number().int().min(1).max(60),
+      /** A deal that is not on at the chosen time shows its next start this many days ahead. */
+      aheadDays: z.number().int().min(1).max(7),
+      maxPerArea: z.number().int().positive(),
+    })
+    .default({ maxPerPlace: 5, labelMaxChars: 40, aheadDays: 7, maxPerArea: 2000 }),
+  /** Yesterday (PLAN.md step 6): how far back the Today line runs. */
+  yesterday: z.object({ hours: z.number().int().min(1).max(48) }).default({ hours: 24 }),
+  /** The welcome and the feature offers (PLAN.md step 5). */
+  onboarding: z
+    .object({
+      /** Features on from the first open on a new device; the rest wait for their offer. */
+      on: z.array(z.enum(FEATURES)).default([]),
+      /** One popup per visit at most: the first feature due, by the number of app opens. */
+      offers: z
+        .array(z.object({ feature: z.enum(FEATURES), afterOpens: z.number().int().min(2) }))
+        .default([]),
+    })
+    .default({ on: [], offers: [] }),
+  /** "Where inside" on events: the form's bounds. */
+  inside: z
+    .object({
+      minFloor: z.number().int().min(-10).max(0),
+      maxFloor: z.number().int().min(1).max(300),
+      flatMaxChars: z.number().int().min(1).max(20),
+      noteMaxChars: z.number().int().min(1).max(200),
+    })
+    .default({ minFloor: -3, maxFloor: 100, flatMaxChars: 12, noteMaxChars: 80 }),
   /** Private events, contacts and invitations. */
   private: z.object({
     /** Private events and their invitations are deleted this many days after they end. */
@@ -535,6 +648,8 @@ export const appConfigSchema = z.object({
     maxGroups: z.number().int().positive(),
     /** Invitations per event, people and links together. */
     maxInvitationsPerEvent: z.number().int().positive(),
+    // Invitation emails sent in one call (two Worker subrequests each); the rest wait for the next.
+    maxEmailsPerInvite: z.number().int().positive().default(100),
     /** Contact, group and invitation changes per account per hour. */
     perHourPerAccount: z.number().int().positive(),
   }),
@@ -911,6 +1026,24 @@ export const rulesSchema = z.object({
   dress: z.string().optional(),
 });
 
+/**
+ * Where inside a building: all optional. `floor` counts from the ground (0) and may be below it;
+ * `side` is left, right or straight on (`ahead`) as you come off the stairs or the lift (`from`);
+ * `flat` is a flat or room number; `note` a short area note ("the yard", "door with the mural").
+ * `floors` is the building's floor count, which sizes the drawing; without it the floor does.
+ * The bounds here are the widest the wire allows; config `inside` narrows them for new events.
+ */
+export const insideSchema = z
+  .object({
+    floor: z.number().int().min(-10).max(300).nullable().optional(),
+    floors: z.number().int().min(1).max(300).nullable().optional(),
+    side: z.enum(['left', 'right', 'ahead']).nullable().optional(),
+    from: z.enum(['stairs', 'lift']).nullable().optional(),
+    flat: z.string().trim().max(20).nullable().optional(),
+    note: z.string().trim().max(200).nullable().optional(),
+  })
+  .strict();
+
 export const seedVenueSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -933,6 +1066,7 @@ export const seedEventSchema = z.object({
   priceMax: z.number().nonnegative().optional(),
   currency: z.string().length(3).optional(),
   rules: rulesSchema.default({}),
+  inside: insideSchema.optional(),
   ageMin: ageMinSchema.optional(),
   family: z.boolean().optional(),
   entry: entrySchema.optional(),
@@ -991,6 +1125,18 @@ export const plansConfigSchema = z
         until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       })
       .nullable(),
+    /**
+     * Early users: every account created before the `before` day (midnight starting it, in the
+     * default region's time zone) has `plan` with no end, worked out from the account's creation
+     * date. Null or absent = none.
+     */
+    earlyUsers: z
+      .object({
+        before: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        plan: planIdSchema.exclude(['anonymous']),
+      })
+      .nullable()
+      .default(null),
     /** Rewards for adding events: only after moderation or trusted publishing. */
     contributions: z
       .object({

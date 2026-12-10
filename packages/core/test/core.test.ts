@@ -108,8 +108,8 @@ describe('seed', () => {
     config.app.h3.eventResolution,
   );
 
-  it('has 23 valid events inside the region', () => {
-    expect(events).toHaveLength(23);
+  it('has every seed event, valid and inside the region', () => {
+    expect(events).toHaveLength(seedJson.events.length);
     for (const e of events) {
       expect(e.point.lat).toBeGreaterThan(region.bbox.south);
       expect(e.point.lat).toBeLessThan(region.bbox.north);

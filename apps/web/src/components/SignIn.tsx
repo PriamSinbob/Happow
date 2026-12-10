@@ -7,7 +7,7 @@ import { config, region } from '../config';
 import { errorText } from '../errors';
 import { useI18n } from '../i18n';
 import { Icon } from './Icons';
-import { planLastDay } from './Premium';
+import { earlyUsersBefore, planLastDay } from './Premium';
 import { Sheet } from './Sheet';
 
 const { auth } = config.app;
@@ -227,7 +227,9 @@ export function TermsSheet() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const promo = config.plans.earlyAccess;
-  const date = promo ? planLastDay(earlyAccessEnd(promo, region.timezone).toISOString(), lang) : '';
+  const promoEnd = promo ? earlyAccessEnd(promo, region.timezone) : null;
+  const date = promoEnd && promoEnd > new Date() ? planLastDay(promoEnd.toISOString(), lang) : '';
+  const earlyBy = earlyUsersBefore();
 
   async function done(e: React.FormEvent) {
     e.preventDefault();
@@ -257,7 +259,8 @@ export function TermsSheet() {
                 premiumEvents: quota(premium, 'events.perMonth'),
               })}
             </li>
-            {promo && <li>{t('terms.3', { date })}</li>}
+            {date && <li>{t('terms.3', { date })}</li>}
+            {earlyBy && <li>{t('premium.earlyUsers', { date: planLastDay(earlyBy, lang) })}</li>}
             <li>{t('terms.4')}</li>
             <li>{t('terms.5')}</li>
           </ul>

@@ -146,6 +146,11 @@ export function loadConfig(): HappowConfig {
   const preset = theme.presets.find((p) => p.id === theme.defaultPreset);
   if (!preset) errors.push(`defaultPreset "${theme.defaultPreset}" is not in theme.json`);
   else if (preset.tier !== 'anonymous') errors.push('defaultPreset must be open to everyone');
+  for (const d of dupes(app.onboarding.offers.map((o) => o.feature)))
+    errors.push(`onboarding offers "${d}" twice`);
+  for (const o of app.onboarding.offers)
+    if (app.onboarding.on.includes(o.feature))
+      errors.push(`onboarding offers "${o.feature}", which is on from the start`);
   errors.push(...checkPlans(plans));
   if (errors.length) throw new Error(`Invalid config:\n- ${errors.join('\n- ')}`);
   return { app, categories, regions, map, sources, theme, plans, seasons };

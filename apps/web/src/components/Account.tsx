@@ -21,7 +21,10 @@ export function AccountCard({
   onDelete,
   onOpenEvent,
   onAddAgain,
+  showGroups = true,
 }: {
+  /** The groups feature's switch (PLAN.md step 5). */
+  showGroups?: boolean;
   onSignIn: () => void;
   onPremium: () => void;
   onDelete: () => void;
@@ -106,6 +109,7 @@ export function AccountCard({
                   ? t('account.premiumUntil', { date: planLastDay(me.planEndsAt, lang) })
                   : t('account.premium')}
                 {me.planSource === 'early_access' && ` · ${t('account.earlyAccess')}`}
+                {me.planSource === 'early_user' && ` · ${t('account.earlyUser')}`}
               </span>
             </button>
           ) : (
@@ -121,7 +125,7 @@ export function AccountCard({
       </div>
       <YourEventsSection onOpenEvent={onOpenEvent} />
       <ContributorSection onOpenEvent={onOpenEvent} onAddAgain={onAddAgain} />
-      <ContactsSection />
+      {showGroups && <ContactsSection onOpenEvent={onOpenEvent} />}
       <FeedsSection />
       <div className="account-card__actions">
         <button

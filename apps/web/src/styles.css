@@ -343,6 +343,16 @@ button {
     display: inline-flex;
   }
 }
+/* Narrow phones: the add pill is the plus alone and the gaps close up, so the top row fits. */
+@media (max-width: 409px) {
+  .hud-top,
+  .hud-top__end {
+    gap: 6px;
+  }
+  .map-add__motif {
+    display: none;
+  }
+}
 /* The grid a hold opens under the top row: glyphs only, the current one ringed. */
 .pick-grid {
   position: absolute;
@@ -4528,4 +4538,466 @@ a.row {
   margin-top: 2px;
   font-size: 13px;
   opacity: 0.8;
+}
+
+/* Where inside a building: the drawing (made in code) beside the line that says it. */
+.inside {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 0;
+}
+.inside__text {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 550;
+}
+.building {
+  flex: none;
+  overflow: visible;
+}
+.building__wall {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+.building__floor {
+  stroke: var(--hair-strong);
+  stroke-width: 0.8;
+}
+.building__shaft {
+  fill: var(--fill-strong);
+}
+.building__shaft.is-lift {
+  fill: var(--hair-strong);
+}
+.building__marked {
+  fill: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.building__spot {
+  fill: var(--ink);
+}
+.building__ground {
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.inside-fields summary {
+  cursor: pointer;
+}
+.inside-fields__body {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.place-card__floors {
+  max-height: 52vh;
+  margin: 0 -10px;
+  overflow-y: auto;
+}
+.place-card__floors .tt-venue__lines {
+  max-height: none;
+  margin: 0;
+  overflow: visible;
+}
+.place-card__floor-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 10px 2px;
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+/* A group's events: one list per group, under the account's groups. */
+.group-events {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.group-events__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.group-events .my-events__row.link-btn {
+  width: 100%;
+  text-align: left;
+}
+
+/* The hosting face (PLAN.md step 4): your events, guests, places and groups, with Add first. */
+.hosting {
+  padding: 16px 16px 24px;
+  display: grid;
+  gap: 16px;
+}
+.hosting__title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.hosting__add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hosting__part {
+  display: grid;
+  gap: 8px;
+}
+.hosting__empty {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.hosting__empty p {
+  margin: 0;
+}
+
+/* A place with nothing listed: a glass note over the time line, offering to add the first event. */
+.empty-area {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 32px);
+  padding: 8px 8px 8px 14px;
+  border-radius: var(--radius-md);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 0.5px solid var(--hair);
+  box-shadow: var(--rim), var(--shadow-sm);
+  font-size: 0.9rem;
+}
+
+/* The welcome and the feature offers (PLAN.md step 5). */
+.welcome {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  padding: 4px 4px 8px;
+}
+.welcome p {
+  margin: 0;
+}
+.welcome__icon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--glass-solid);
+  border: 0.5px solid var(--hair);
+}
+.welcome__dots {
+  display: flex;
+  gap: 6px;
+}
+.welcome__dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hair);
+}
+.welcome__dots span.is-on {
+  background: var(--ink);
+}
+.welcome__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  width: 100%;
+}
+.about__row.feature-switch {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.feature-switch__name {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.feature-switch__name .field__hint {
+  display: block;
+}
+.feature-switch input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--ink);
+}
+
+/* Yesterday (PLAN.md step 6): the ended hours' bars are hollow; a thin mark stands at now. */
+.timeline__bar.is-past {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+.timeline__now {
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  opacity: 0.5;
+}
+
+/* Deals on a place (PLAN.md step 7): one line each, the one on now in ink. */
+.deals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.deal {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.deal.is-on {
+  color: var(--ink);
+}
+.deal__label {
+  font-weight: 600;
+}
+.deal__when {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* Quick-view labels (PLAN.md step 9): small wordless marks on rows and cards. */
+.quick-labels {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+/* Never squeezed by the venue text beside it (the meta line's spans shrink and clip). */
+.tt-row__meta .quick-labels {
+  flex: none;
+  overflow: visible;
+}
+.quick-label {
+  display: inline-flex;
+  align-items: center;
+}
+.quick-label svg {
+  vertical-align: -2px;
+}
+
+/* Chains (PLAN.md step 10): chips on a card, the panel of an isolated chain, the stop picker. */
+.chain-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chain-panel {
+  display: grid;
+  gap: 10px;
+}
+.chain-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chain-panel__head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chain-panel__count {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.chain-panel__stops {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+.chain-stop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.chain-stop.is-next {
+  color: var(--ink);
+  font-weight: 600;
+}
+.chain-stop__mark {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+}
+.chain-stop.is-visited .chain-stop__mark {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+.chain-panel__next {
+  display: grid;
+  gap: 8px;
+}
+.chain-pick {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  align-items: center;
+  column-gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+}
+.chain-pick .my-events__meta {
+  grid-column: 2;
+}
+.chain-pick__n {
+  grid-row: span 2;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  font-size: 12px;
+}
+.chain-pick.is-picked .chain-pick__n {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* Last seats (PLAN.md step 11): the ticket badge on a row, the line on the card. */
+.badge--seats {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  align-self: center;
+  flex: none;
+  white-space: nowrap;
+}
+.seats-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 600;
+}
+
+/* The help button (PLAN.md step 12): the button over the map, the bars, the blinking dot. */
+.help-fab {
+  position: absolute;
+  left: 12px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--error);
+  color: var(--paper);
+  box-shadow: var(--shadow-sm);
+}
+.help-call {
+  width: 100%;
+  justify-content: center;
+}
+.help-bar {
+  position: absolute;
+  top: calc(var(--safe-top) + 64px);
+  left: 12px;
+  right: 12px;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--error);
+  color: var(--paper);
+  box-shadow: var(--shadow-lg);
+}
+.help-bar--watch {
+  flex-direction: column;
+  align-items: stretch;
+}
+.help-bar__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.help-bar__row > span:nth-child(2),
+.help-bar > span:nth-child(2) {
+  flex: 1;
+}
+.help-bar__dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--paper);
+  animation: help-blink 1s steps(2, start) infinite;
+}
+.help-dot {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--paper);
+  border-radius: 50%;
+  background: var(--error);
+  box-shadow: var(--shadow-sm);
+  animation: help-blink 1s steps(2, start) infinite;
+}
+@keyframes help-blink {
+  to {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .help-dot,
+  .help-bar__dot {
+    animation: none;
+  }
+}
+.help-people .settings-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
 }

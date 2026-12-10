@@ -37,6 +37,8 @@ export interface PinProps {
   locked: boolean;
   /** A followed artist performs here: the ★ at the upper left. */
   starred: boolean;
+  /** Last seats tonight (PLAN.md step 11): the ticket at the lower left. */
+  seats: boolean;
   /** An update you have not seen (the organiser's post, a new time): the red "!" at the upper right. */
   news: boolean;
   /** symbol-sort-key: higher draws on top (selected > live > soon > later, inside > outside). */
@@ -75,9 +77,11 @@ function lead(events: NearbyEvent[], states: Map<string, PinState>): NearbyEvent
 /**
  * How pins read the time: 'time' for Today at `now` (the time on the line);
  * 'range' for the whole 14 days or the future, every pin a 10 px dot; 'day' for one picked day, every pin a
- * 26 px glyph.
+ * 26 px glyph; 'past' for a time before now on the line (Yesterday, PLAN.md step 6): every pin a
+ * hollow 26 px glyph, and the ones you went to drawn like a soon pin, ringed in the live hue;
+ * a pin still running now keeps the usual glyph.
  */
-export type PinMode = 'time' | 'range' | 'day';
+export type PinMode = 'time' | 'range' | 'day' | 'past';
 
 export function pinFeatures(
   groups: PinGroup[],
@@ -89,6 +93,12 @@ export function pinFeatures(
     mode?: PinMode;
     /** Events with an update not seen yet. */
     unread?: ReadonlySet<string>;
+    /** 'past': the events you went to. */
+    went?: ReadonlySet<string>;
+    /** 'past': the real present, so a pin still running now is not drawn as ended. */
+    realNow?: number;
+    /** Events with last seats left tonight. */
+    seats?: ReadonlySet<string>;
   },
 ): PinCollection {
   const mode = ctx.mode ?? 'time';
@@ -117,7 +127,16 @@ export function pinFeatures(
           ? { ...live }
           : {
               ...live,
-              kind: mode === 'day' ? 'day' : 'later',
+              kind:
+                mode === 'past'
+                  ? !g.events.every((e) => Date.parse(e.endAt) <= (ctx.realNow ?? Date.now()))
+                    ? 'later'
+                    : g.events.some((e) => ctx.went?.has(e.id))
+                      ? 'soon'
+                      : 'day'
+                  : mode === 'day'
+                    ? 'day'
+                    : 'later',
               ring: null,
               dotted: false,
               late: false,
@@ -148,6 +167,11 @@ export function pinFeatures(
             g.kind === 'place' &&
             g.events.some((e) => (e as { followed?: boolean }).followed === true),
           news: !!ctx.unread?.size && g.events.some((e) => ctx.unread!.has(e.id)),
+          seats:
+            g.kind === 'place' &&
+            mode !== 'past' &&
+            !!ctx.seats?.size &&
+            g.events.some((e) => ctx.seats!.has(e.id)),
           z:
             (selected ? 100 : 0) + (s.outside ? 0 : 10) + (2 - RANK[s.kind]) * 2 + (s.late ? 0 : 1),
           ids: JSON.stringify(g.events.map((e) => e.id)),

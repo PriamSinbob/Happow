@@ -6,6 +6,7 @@ import {
   futureStart,
   isAreaKey,
   isInBbox,
+  liftInside,
   monthStarts,
   regionAt,
   type HappowConfig,
@@ -52,6 +53,9 @@ export function areaRoutes({ config, db, now }: AreaDeps) {
   }
 
   /**
+   * With `past=1` instead of a range: the `yesterday.hours` before now, ended events included
+   * (Yesterday, PLAN.md step 6), cached like a range.
+   *
    * GET /api/area?lat&lng&r[&range] → every listed event within r of a grid point for the next
    * hours, or with `range` (a multi-day time window) up to the end of that window's last day; the
    * future window reads from its first day on, with no end, or one `step` of it (a month). The response is public and expires at the end of its step (5 min; 30 min for a
@@ -66,9 +70,12 @@ export function areaRoutes({ config, db, now }: AreaDeps) {
     const range = rangeId === null ? null : config.app.timeWindows.find((w) => w.id === rangeId);
     if (range !== null && !(range && ('days' in range || 'afterDays' in range)))
       throw new ApiError(400, 'invalid_input', 'range');
+    // Yesterday (PLAN.md step 6): the hours before now, ended events included.
+    const past = u.searchParams.get('past') === '1';
+    if (past && range !== null) throw new ApiError(400, 'invalid_input', 'past');
 
     const t = now();
-    const stepMinutes = range ? refresh.longCacheMinutes : refresh.dataMinutes;
+    const stepMinutes = range || past ? refresh.longCacheMinutes : refresh.dataMinutes;
     const from = areaFrom(t, stepMinutes);
     // The future window starts after the day windows and has no end.
     const future = range && 'afterDays' in range ? range : null;
@@ -85,18 +92,25 @@ export function areaRoutes({ config, db, now }: AreaDeps) {
           future.months,
         )
       : [];
-    const since = future ? steps[step ?? 0]! : from;
-    const to = future
-      ? step === null || step === future.months
-        ? FAR_FUTURE
-        : new Date(steps[step + 1]!.getTime() - 1)
-      : range && 'days' in range
-        ? daysBounds(t, region.timezone, range.days).end
-        : new Date(from.getTime() + refresh.areaHours * 3_600_000);
+    const since = past
+      ? new Date(from.getTime() - config.app.yesterday.hours * 3_600_000)
+      : future
+        ? steps[step ?? 0]!
+        : from;
+    // The past reaches the end of its step, so what ended a moment ago is in it too.
+    const to = past
+      ? new Date(from.getTime() + stepMinutes * 60_000)
+      : future
+        ? step === null || step === future.months
+          ? FAR_FUTURE
+          : new Date(steps[step + 1]!.getTime() - 1)
+        : range && 'days' in range
+          ? daysBounds(t, region.timezone, range.days).end
+          : new Date(from.getTime() + refresh.areaHours * 3_600_000);
     // Everyone's copy expires at the same step boundary, so caches and phones refresh together.
     const expires = from.getTime() + stepMinutes * 60_000;
     const maxAge = Math.max(15, Math.round((expires - t.getTime()) / 1000));
-    const events = await db.rpc<unknown>('events_area', {
+    const rows = await db.rpc<unknown>('events_area', {
       lat: key.lat,
       lng: key.lng,
       radius_m: key.radiusM + areaSlackM(key.lat, refresh),
@@ -104,6 +118,7 @@ export function areaRoutes({ config, db, now }: AreaDeps) {
       to_ts: to.toISOString(),
       max_events: refresh.areaMaxEvents,
     });
+    const events = Array.isArray(rows) ? rows.map(liftInside) : rows;
     const body = JSON.stringify({ from: from.toISOString(), to: to.toISOString(), events });
     return cached(req, body, { 'cache-control': `public, max-age=${maxAge}` });
   }
@@ -179,5 +194,42 @@ export function areaRoutes({ config, db, now }: AreaDeps) {
     });
   }
 
-  return { area, places, unknownPlaces };
+  /**
+   * GET /api/places/deals?lat&lng&r → {deals: [{id, placeId, label, hours}]}: the live deals of
+   * the open places on the same grid, cached like the places (PLAN.md step 7). The phone works out
+   * which run at the chosen time.
+   */
+  async function deals(req: Request): Promise<Response> {
+    if (!db) throw new ApiError(503, 'not_configured');
+    const { key } = areaKey(req);
+    const rows = await db.rpc<unknown>('deals_area', {
+      lat: key.lat,
+      lng: key.lng,
+      radius_m: key.radiusM + areaSlackM(key.lat, refresh),
+      max_deals: config.app.deals.maxPerArea,
+    });
+    return cached(req, JSON.stringify({ deals: rows }), {
+      'cache-control': `public, max-age=${Math.round(config.app.places.cacheMinutes * 60)}`,
+    });
+  }
+
+  /**
+   * GET /api/seats?lat&lng&r → {seats: [{eventId, seats, doorPrice, currency}]}: events with last
+   * seats left now (PLAN.md step 11), on the same grid, cached for `lastSeats.cacheSeconds`.
+   */
+  async function seats(req: Request): Promise<Response> {
+    if (!db) throw new ApiError(503, 'not_configured');
+    const { key } = areaKey(req);
+    const rows = await db.rpc<unknown>('seats_area', {
+      lat: key.lat,
+      lng: key.lng,
+      radius_m: key.radiusM + areaSlackM(key.lat, refresh),
+      p_ahead_hours: config.app.lastSeats.aheadHours,
+    });
+    return cached(req, JSON.stringify({ seats: rows }), {
+      'cache-control': `public, max-age=${config.app.lastSeats.cacheSeconds}`,
+    });
+  }
+
+  return { area, places, unknownPlaces, deals, seats };
 }

@@ -1,12 +1,16 @@
 import type { ReactNode } from 'react';
 import type { NearbyEvent } from '@happow/core';
-import { categoriesById } from '../config';
 import { useI18n, type MessageKey } from '../i18n';
 import { CategoryIcon, FlagNotice, GoButtons, useEventText } from './EventMeta';
 import { Glyph, Icon } from './Icons';
 import { FollowStar, PerformerChips } from './Follow';
 import { CardUpdates } from './Posts';
 import { PartyNotice } from './OpenPlaceCard';
+import { InsideBlock } from './Inside';
+import { useFeatures } from '../features';
+import { isFamily, QuickLabels } from './Labels';
+import { ChainChips } from './Chains';
+import { SeatsLine } from './Seats';
 import type { OpenPlace } from '../places';
 import { en as RULE_KEYS } from '../i18n/en';
 
@@ -34,11 +38,6 @@ type RuleFields = Pick<NearbyEvent, 'rules' | 'ageMin' | 'family'> & {
   familyUnconfirmed?: boolean;
 };
 
-/** Family events: marked so, or in a category that is always for families (kids). */
-const isFamily = (ev: RuleFields) =>
-  !!ev.family ||
-  (ev.family === null && !!ev.categoryIds?.some((c) => categoriesById.get(c)?.family === 'yes'));
-
 /** Age limit, family mark and the source's free-text rules, one line each. */
 function ruleItems(
   ev: RuleFields,
@@ -48,7 +47,7 @@ function ruleItems(
   if (ev.ageMin !== null)
     items.push({
       key: 'age',
-      icon: ev.ageMin >= 18 ? <strong>18+</strong> : '•',
+      icon: ev.ageMin >= 18 ? <strong>{ev.ageMin}+</strong> : '•',
       text: ev.ageMin === 0 ? t('rule.allAges') : t('rule.ageMin', { value: String(ev.ageMin) }),
     });
   const family = <Glyph id="family" size={15} />;
@@ -93,7 +92,13 @@ export function EventCard({
   onGo,
   followed = false,
   party = null,
+  onAgain,
+  onChain,
 }: {
+  /** Shows the chains the event is a stop of; a chip isolates one on the map (PLAN.md step 10). */
+  onChain?: (id: number) => void;
+  /** An ended event the account added (Yesterday): "Do it again" copies it for a new date. */
+  onAgain?: () => void;
   ev: NearbyEvent;
   now: Date;
   /** The place this event is at holds a private party now: said on the card. */
@@ -108,7 +113,9 @@ export function EventCard({
   onGo: () => void;
 }) {
   const { t, lang } = useI18n();
+  const follows = useFeatures().on('follows');
   const { running, when, price, distance, walk, categories } = useEventText(ev, now);
+  const ended = Date.parse(ev.endAt) <= now.getTime();
 
   return (
     <article className="event-card" aria-labelledby={`ev-${ev.id}`}>
@@ -144,7 +151,9 @@ export function EventCard({
       <CardUpdates ev={ev} now={now} onDetails={onDetails} />
       <p className="event-card__when">
         {running && <span className="now-pill">{t('event.now')}</span>}
+        {ended && <span className="badge">{t('event.ended')}</span>}
         {when}
+        <QuickLabels ev={ev} only={['free', 'length']} />
         {price && <span className="event-card__price">{price}</span>}
       </p>
       {ev.venue && (
@@ -156,12 +165,24 @@ export function EventCard({
       <p className="event-card__distance">
         {distance} · {walk}
       </p>
+      <InsideBlock inside={ev.inside} />
       <PerformerChips performers={ev.performers} />
+      <SeatsLine ev={ev} now={now} />
+      {onChain && <ChainChips eventId={ev.id} onChain={onChain} />}
       <RuleList ev={ev} />
       {ev.endEstimated && <p className="footnote">* {t('event.endEstimated')}</p>}
 
+      {ended && !onAgain && follows && !!ev.performers?.length && (
+        <p className="muted">{t('yesterday.followHint')}</p>
+      )}
       <div className="event-card__actions">
-        <GoButtons ev={ev} onGo={onGo} />
+        {!ended && <GoButtons ev={ev} onGo={onGo} />}
+        {ended && onAgain && (
+          <button type="button" className="btn btn--primary" onClick={onAgain}>
+            <Icon name="plus" size={18} />
+            {t('yesterday.again')}
+          </button>
+        )}
         <button type="button" className="btn" onClick={onDetails}>
           {t('event.details')}
         </button>

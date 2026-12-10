@@ -22,6 +22,9 @@ const { refresh, density } = config.app;
 const stepMs = (range: string | undefined) =>
   (range ? refresh.longCacheMinutes : refresh.dataMinutes) * 60_000;
 
+/** The Yesterday snapshot's slot: the hours before now (`/api/area?past=1`). */
+const PAST = ':past';
+
 interface Snapshot {
   key: string;
   /** Start of the server's refresh step; the snapshot is reused until the step ends. */
@@ -79,7 +82,12 @@ export class AreaEventRepository implements EventRepository {
     step?: number,
   ): Promise<HappowEvent[]> {
     const k = areaKey(center, needM, refresh);
-    const part = range ? `&range=${range}${step === undefined ? '' : `&step=${step}`}` : '';
+    const part =
+      range === PAST
+        ? '&past=1'
+        : range
+          ? `&range=${range}${step === undefined ? '' : `&step=${step}`}`
+          : '';
     const key = `lat=${k.lat}&lng=${k.lng}&r=${k.radiusM}${part}`;
     // One snapshot per range and step, so stepping back and forth through months is free.
     const slot = range ? `${range}:${step ?? ''}` : '';
@@ -116,6 +124,15 @@ export class AreaEventRepository implements EventRepository {
 
   async near(q: EventQuery): Promise<NearbyEvent[]> {
     return nearby(await this.matching(q), q.center, q.radiusM);
+  }
+
+  async past(center: LatLng, radiusM: number): Promise<NearbyEvent[]> {
+    const all = await this.area(center, Math.max(radiusM, density.searchRadiusM), PAST);
+    return nearby(
+      all.filter((e) => e.status !== 'cancelled'),
+      center,
+      radiusM,
+    );
   }
 
   async density(q: DensityQuery): Promise<DensityCluster[]> {

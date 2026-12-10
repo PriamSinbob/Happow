@@ -1,20 +1,15 @@
 import { walkingMinutes } from '@happow/core';
 import { config } from '../config';
-import { formatDistance, formatTime, navigationUrl } from '../format';
+import { formatDistance, formatDuration, formatTime, navigationUrl } from '../format';
 import { useI18n } from '../i18n';
 import type { OpenPlace } from '../places';
 import type { UnknownSpot } from './MapView';
 import { track } from '../analytics';
+import type { Deal } from '../deals';
+import { DealLines } from './Deals';
 import { Glyph, Icon } from './Icons';
 
 const { walkingSpeedMPerMin, places } = config.app;
-
-/** "2 h 10 min" / "45 min": numerals and units, the same in every language. */
-function duration(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return h ? (m ? `${h} h ${m} min` : `${h} h`) : `${m} min`;
-}
 
 /**
  * "Private party · until 23:00": said wherever the place shows (its own card, and the card of an
@@ -58,7 +53,13 @@ export function OpenPlaceCard({
   onEdit,
   onPrivateEvent,
   onStillOpen,
+  deals = [],
+  onAddDeal,
 }: {
+  /** Its deals (PLAN.md step 7), shown at the time looked at. */
+  deals?: readonly Deal[];
+  /** Adding a deal; absent while the deals feature is off. */
+  onAddDeal?: () => void;
   place: OpenPlace;
   /** Reported closed for good: say it is still open, which clears the reports. */
   onStillOpen?: () => void;
@@ -103,7 +104,7 @@ export function OpenPlaceCard({
               <span
                 className={`open-place__left${left <= places.closingSoonMin ? ' is-soon' : ''}`}
               >
-                {t('place.left', { time: duration(left) })}
+                {t('place.left', { time: formatDuration(left) })}
               </span>
             </>
           )}
@@ -129,6 +130,7 @@ export function OpenPlaceCard({
       <p className="event-card__distance">
         {formatDistance(place.distanceM, lang)} · {t('event.walk', { minutes: walk })}
       </p>
+      {onAddDeal && <DealLines deals={deals} at={now} timeZone={timeZone} />}
       <div className="event-card__actions">
         <a
           className="btn btn--primary"
@@ -152,6 +154,11 @@ export function OpenPlaceCard({
         <button type="button" className="btn" onClick={onEdit}>
           <Icon name="pencil" size={16} /> {t('place.edit')}
         </button>
+        {onAddDeal && (
+          <button type="button" className="btn" onClick={onAddDeal}>
+            <Icon name="wallet" size={16} /> {t('deals.add')}
+          </button>
+        )}
       </div>
     </article>
   );

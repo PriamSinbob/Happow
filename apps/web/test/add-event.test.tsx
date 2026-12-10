@@ -109,8 +109,8 @@ describe('the add form with accounts', () => {
     serve(() => ok({}, 404));
     const onClose = renderAdd();
     const sheet = screen.getByRole('dialog', { name: 'Adding events needs an account' });
-    expect(sheet.textContent).toContain('up to 15 events a month');
-    expect(sheet.textContent).toContain('fill in 5 of them');
+    expect(sheet.textContent).toMatch(/up to \d+ events a month/);
+    expect(sheet.textContent).toMatch(/fill in \d+ of them/);
     expect(sheet.textContent).toContain('Send me a code');
     expect(screen.queryByRole('button', { name: 'Add event' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();

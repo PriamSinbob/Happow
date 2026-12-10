@@ -51,6 +51,12 @@ interface Props {
   pinMode: PinMode;
   /** Events with an update not seen yet: their pins carry the red "!". */
   unread?: ReadonlySet<string>;
+  /** Looking back (pinMode 'past'): the events you went to, drawn solid. */
+  went?: ReadonlySet<string>;
+  /** Events with last seats left tonight: the ticket badge (PLAN.md step 11). */
+  seats?: ReadonlySet<string>;
+  /** Help alerts of people who have you on their list: blinking dots (PLAN.md step 12). */
+  helpDots?: readonly { id: string; name: string | null; lat: number; lng: number }[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   /** Open places (restaurants, pubs, galleries), drawn under the events from `places.minZoom` in. */
@@ -653,6 +659,22 @@ export function MapView(props: Props) {
     };
   }, [props.pinned, props.center.lat, props.center.lng, t]);
 
+  // Help alerts (PLAN.md step 12): a blinking dot where each person last was.
+  const helpKey = (props.helpDots ?? []).map((d) => `${d.id}@${d.lat},${d.lng}`).join('|');
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !props.helpDots?.length) return;
+    const markers = props.helpDots.map((d) => {
+      const el = document.createElement('div');
+      el.className = 'help-dot';
+      el.setAttribute('role', 'img');
+      el.setAttribute('aria-label', t('help.dot', { name: d.name ?? '?' }));
+      return new maplibregl.Marker({ element: el }).setLngLat([d.lng, d.lat]).addTo(m);
+    });
+    return () => markers.forEach((mk) => mk.remove());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [helpKey, t]);
+
   // The map container may have been display:none.
   useEffect(() => {
     if (!props.hidden) map.current?.resize();
@@ -684,11 +706,15 @@ export function MapView(props: Props) {
         selectedId: props.selectedId,
         mode: props.pinMode,
         unread: props.unread,
+        went: props.went,
+        seats: props.seats,
       }),
     );
   }, [
     props.events,
     props.unread,
+    props.went,
+    props.seats,
     props.selectedId,
     props.now,
     props.center,

@@ -165,6 +165,7 @@ describe('contacts and invitations', () => {
     const b = backend({
       invite_people: () => ({ body: 2 }),
       invite_link: () => ({ body: '11111111-2222-4333-8444-555555555555' }),
+      group_emails: () => ({ body: [] }),
     });
     const people = await b.api(
       req('private/p1/invite', {
@@ -172,8 +173,11 @@ describe('contacts and invitations', () => {
         body: { people: ['11111111-2222-4333-8444-555555555555'], groups: [3] },
       }),
     );
-    expect(await people.json()).toEqual({ invited: 2 });
-    expect(b.call('invite_people')[0]!.args).toMatchObject({ p_groups: [3], p_max: 200 });
+    expect(await people.json()).toEqual({ invited: 2, emailed: 0, emailsWaiting: 0 });
+    expect(b.call('invite_people')[0]!.args).toMatchObject({
+      p_groups: [3],
+      p_max: config.app.private.maxInvitationsPerEvent,
+    });
     const link = (await (
       await b.api(
         req('private/p1/invite', { token: 'user-token', body: { link: true, label: 'Zosia' } }),
@@ -310,6 +314,7 @@ describe('claims', () => {
     const b = backend({
       moderation_queue: () => ({ body: { submissions: [], reports: [] } }),
       trusted_recent: () => ({ body: [] }),
+      deals_recent: () => ({ body: [] }),
       place_closed_queue: () => ({ body: [] }),
       claims_queue: () => ({ body: [{ id: claim.id }] }),
       edits_queue: () => ({ body: [] }),
@@ -471,5 +476,72 @@ describe('links to a private event', () => {
     const html = await res.text();
     expect(html).toContain('Wydarzenie prywatne · Happow');
     expect(html).not.toContain('Urodziny');
+  });
+});
+
+describe('groups', () => {
+  const t = 'abcdefghijklmnopqrstuv';
+
+  it('makes a join link, shows the group before sign-in, joins, lists and leaves', async () => {
+    const b = backend({
+      group_link_new: (a) => ({ body: a.p_token }),
+      group_link_info: () => ({ body: { name: 'Klasa 3b', ownerName: 'Ala', members: 12 } }),
+      group_join: () => ({ body: { id: 3, name: 'Klasa 3b', ownerName: 'Ala' } }),
+      groups_with_events: () => ({ body: [{ id: 3, name: 'Klasa 3b', own: false, events: [] }] }),
+      group_leave: (a) => ({ body: a.p_id === 3 }),
+    });
+    const made = (await (
+      await b.api(req('contacts/groups/3/link', { token: 'user-token', body: {} }))
+    ).json()) as { token: string; url: string };
+    expect(made.url).toBe(`/g/${made.token}`);
+    expect(await (await b.api(req(`groups/join/${t}`))).json()).toMatchObject({ name: 'Klasa 3b' });
+    const joined = await b.api(req(`groups/join/${t}`, { token: 'ola-token', body: {} }));
+    expect(await joined.json()).toEqual({ id: 3, name: 'Klasa 3b', ownerName: 'Ala' });
+    expect(b.call('group_join')[0]!.args).toMatchObject({ p_user: 'u2', p_token: t });
+    const list = (await (await b.api(req('groups', { token: 'ola-token' }))).json()) as {
+      groups: unknown[];
+    };
+    expect(list.groups).toHaveLength(1);
+    const leave = (id: number) =>
+      b.api(req(`groups/${id}/membership`, { token: 'ola-token', method: 'DELETE' }));
+    expect((await leave(3)).status).toBe(200);
+    expect((await leave(4)).status).toBe(404);
+  });
+
+  it('answers 404 for an unknown join link and 409 for a full group', async () => {
+    const b = backend({ group_link_info: () => ({ body: null }), group_join: fail('HQ014') });
+    expect((await b.api(req(`groups/join/${t}`))).status).toBe(404);
+    const full = await b.api(req(`groups/join/${t}`, { token: 'ola-token', body: {} }));
+    expect(full.status).toBe(409);
+    expect(await full.json()).toMatchObject({ error: 'too_many_members' });
+  });
+
+  it("emails a group's addresses a link each, and revokes the link when a send fails", async () => {
+    const sent: string[] = [];
+    const sb = supabase(
+      {
+        profile_get: () => ({ body: { displayName: 'Ala' } }),
+        event_visibility: () => ({ body: 'private' }),
+        invite_people: () => ({ body: 1 }),
+        group_emails: () => ({ body: ['ola@example.org', 'bad@example.org'] }),
+        private_event_get: () => ({ body: { title: 'Urodziny' } }),
+        invite_link: (a) => ({ body: `inv-${a.p_label}` }),
+        invitation_revoke: () => ({ body: true }),
+      },
+      { users: { 'user-token': { id: 'u1', email: 'ala@example.org' } } },
+    );
+    const email = {
+      provider: 'test',
+      send: async (m: { to: string }) => {
+        if (m.to.startsWith('bad')) throw new Error('refused');
+        sent.push(m.to);
+      },
+    };
+    const api = createApi(env, { config, fetch: sb.fetch, now, extractor: null, email });
+    const res = await api(req('private/p1/invite', { token: 'user-token', body: { groups: [3] } }));
+    expect(await res.json()).toEqual({ invited: 1, emailed: 1, emailsWaiting: 1 });
+    expect(sent).toEqual(['ola@example.org']);
+    expect(sb.call('group_emails')[0]!.args).toMatchObject({ p_event: 'p1' });
+    expect(sb.call('invitation_revoke')[0]!.args).toMatchObject({ p_id: 'inv-bad@example.org' });
   });
 });

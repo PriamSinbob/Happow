@@ -1,4 +1,4 @@
-import { getRegion, type EventRow, type HappowConfig } from '@happow/core';
+import { getRegion, liftInside, type EventRow, type HappowConfig } from '@happow/core';
 import { z } from 'zod';
 import { ApiError, body, eventId, json } from './http.js';
 import type { Supabase } from './supabase.js';
@@ -44,13 +44,15 @@ export function eventRoutes({ config, db }: EventDeps) {
     if (!event) throw new ApiError(404, 'unknown_event');
     // Short and public: a cancellation shows within the step, and a shared link that many
     // people open at once asks the database once.
-    return json({ event }, 200, { 'cache-control': `public, max-age=${eventSeconds}` });
+    return json({ event: liftInside(event) }, 200, {
+      'cache-control': `public, max-age=${eventSeconds}`,
+    });
   }
 
   async function lookup(req: Request): Promise<Response> {
     const { ids } = await body(req, lookupSchema);
     const events = ids.length ? await need().rpc<EventRow[]>('events_by_ids', { ids }) : [];
-    return json({ events });
+    return json({ events: events.map(liftInside) });
   }
 
   async function credit(id: string): Promise<Response> {

@@ -24,6 +24,7 @@ const accountRpc: Backend['rpc'] = {
   // Nobody is trusted, nothing published by trusted accounts, rewards recorded.
   contributor_trusted: () => ({ body: false }),
   trusted_recent: () => ({ body: [] }),
+  deals_recent: () => ({ body: [] }),
   place_closed_queue: () => ({ body: [] }),
   duplicate_candidates: () => ({ body: { title: 'x', others: [] } }),
   contribution_award: () => ({ body: { kind: 'verified', days: 3, startsAt: null } }),
@@ -303,7 +304,12 @@ describe('autofill quota', () => {
   it('uses the account limit once the promotion is over', async () => {
     const after = { ...autofillOn, plans: { ...autofillOn.plans, earlyAccess: null } };
     const web = backend({
-      rpc: { ...allow, usage_get: () => ({ body: { events: 0, autofills: 5 } }) },
+      rpc: {
+        ...allow,
+        usage_get: () => ({
+          body: { events: 0, autofills: config.plans.plans.account['autofill.perMonth'] },
+        }),
+      },
       pages,
     });
     const api = createApi(env, { config: after, fetch: web.fetch, now, geocoder, extractor: null });
@@ -561,6 +567,7 @@ describe('/api/moderation', () => {
       reports: [],
       trusted: [],
       places: [],
+      deals: [],
       claims: [],
       edits: [],
       posts: [],
@@ -693,6 +700,21 @@ describe('GET /api/area', () => {
       expect((await api(get(q))).status).toBe(400);
     expect(web.calls).toEqual([]);
     expect((await createApi({}, { now: at })(get('lat=51.1&lng=17.05&r=5000'))).status).toBe(503);
+  });
+
+  it('serves the hours before now with past=1 (Yesterday), never with a range', async () => {
+    const web = backend({ rpc: { events_area: () => ({ body: rows }) } });
+    const api = createApi(env, { config, fetch: web.fetch, now: at });
+    const past = await api(get('lat=51.1&lng=17.05&r=5000&past=1'));
+    expect(past.status).toBe(200);
+    // From `yesterday.hours` before the 30-minute step to its end, so what just ended is in it.
+    expect(web.calls.find((c) => c.name === 'events_area')!.args).toMatchObject({
+      from_ts: new Date(
+        Date.parse('2026-10-20T20:00:00Z') - config.app.yesterday.hours * 3_600_000,
+      ).toISOString(),
+      to_ts: '2026-10-20T20:30:00.000Z',
+    });
+    expect((await api(get('lat=51.1&lng=17.05&r=5000&past=1&range=later'))).status).toBe(400);
   });
 
   it('serves the 14-day range to local midnight across the DST change, for 30 minutes', async () => {

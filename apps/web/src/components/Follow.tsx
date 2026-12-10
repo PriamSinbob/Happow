@@ -13,6 +13,7 @@ import {
   type Matches,
   type NationwideDate,
 } from '../follows';
+import { useFeatures } from '../features';
 import { useI18n } from '../i18n';
 import { ensurePush } from '../reminders';
 import { useSearch, type SearchHit } from '../search';
@@ -44,7 +45,21 @@ const iconEvent = (e: Lite) =>
 export function PerformerChips({ performers }: { performers?: Performer[] }) {
   const { t } = useI18n();
   useFollows();
+  const following = useFeatures().on('follows');
   if (!performers?.length) return null;
+  // With following switched off the names stay, without the hearts.
+  if (!following)
+    return (
+      <ul className="performers" aria-label={t('follow.performers')}>
+        {performers.map((p) => (
+          <li key={normName(p.name)}>
+            <span className="performer-chip">
+              <span className="performer-chip__name">{p.name}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    );
   return (
     <ul className="performers" aria-label={t('follow.performers')}>
       {performers.map((p) => {
@@ -71,6 +86,7 @@ export function PerformerChips({ performers }: { performers?: Performer[] }) {
 /** ★ beside a followed artist's event (pins carry a sprite of the same star). */
 export function FollowStar() {
   const { t } = useI18n();
+  if (!useFeatures().on('follows')) return null;
   return (
     <span className="follow-star" role="img" aria-label={t('follow.starred')}>
       <Icon name="star" size={14} filled />
@@ -147,7 +163,8 @@ export function SearchPanel({
   autoFocus: boolean;
   onOpen: (hit: SearchHit) => void;
   /** Opens the Followed screen. */
-  onFollowed: () => void;
+  /** The Followed screen; without it (the feature is off) there is no heart button. */
+  onFollowed?: () => void;
   /** The usual list, shown while the field is empty. */
   children: ReactNode;
 }) {
@@ -182,14 +199,16 @@ export function SearchPanel({
             </button>
           )}
         </label>
-        <button
-          type="button"
-          className="map-btn search__followed"
-          aria-label={t('follow.screen', { count: list.length })}
-          onClick={onFollowed}
-        >
-          <Icon name="heart" filled={list.length > 0} />
-        </button>
+        {onFollowed && (
+          <button
+            type="button"
+            className="map-btn search__followed"
+            aria-label={t('follow.screen', { count: list.length })}
+            onClick={onFollowed}
+          >
+            <Icon name="heart" filled={list.length > 0} />
+          </button>
+        )}
       </div>
       {!active ? (
         children
@@ -252,7 +271,9 @@ function SearchDay({ day, children }: { day: string; children: ReactNode }) {
 function FollowButton({ name, tmAttractionId }: { name: string; tmAttractionId: string | null }) {
   const { t } = useI18n();
   useFollows();
+  const following = useFeatures().on('follows');
   const on = follows.isFollowed(name);
+  if (!following) return null;
   return (
     <button
       type="button"

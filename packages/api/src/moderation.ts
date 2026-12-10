@@ -7,7 +7,8 @@ import { SupabaseError } from './supabase.js';
  * The moderator's queue (moderator or admin role).
  * - GET  /api/moderation: pending submissions, reports, trusted spot checks, places reported
  *   closed for good, organiser queues.
- * - POST /api/moderation/:kind/:id {action, note?}: a decision on one of them.
+ * - POST /api/moderation/:kind/:id {action, note?}: a decision on one of them; `deals` takes
+ *   only `reject`, which takes the deal down.
  */
 
 export interface ModerationDeps {
@@ -60,6 +61,8 @@ export function moderationRoutes({
         places: await db.rpc<object[]>('place_closed_queue', {
           p_days: closedDays,
         }),
+        // Deals added in the last week (PLAN.md step 7): a look, and "reject" takes one down.
+        deals: await db.rpc<object[]>('deals_recent', { p_days: 7 }),
         // Claims, contributors' edits and reported posts.
         ...(await organisers.queues()),
       });
@@ -96,6 +99,15 @@ export function moderationRoutes({
         const first = dates[0]!;
         const reward = action === 'approve' ? await award(first.id, first.eventId) : null;
         return json({ seriesId: id, action, dates, ...(reward && { reward }) });
+      }
+      if (kind === 'deals' && action === 'reject') {
+        const n = Number(id);
+        if (
+          !Number.isInteger(n) ||
+          !(await db.rpc<boolean>('deal_remove', { p_user: null, p_id: n, p_moderator: true }))
+        )
+          throw new ApiError(404, 'not_found');
+        return json({ id, action });
       }
       if (kind === 'places' && (action === 'approve' || action === 'reject')) {
         await db.rpc('moderate_place', { p_place: id, p_action: action, p_moderator: email });

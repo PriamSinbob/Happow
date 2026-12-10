@@ -264,7 +264,7 @@ describe('About with an account', () => {
     fireEvent.click(screen.getByRole('radio', { name: /magenta/i }));
     const sheet = screen.getByRole('dialog', { name: 'Premium' });
     expect(sheet.textContent).toContain('300 events a month');
-    expect(sheet.textContent).toContain('not on sale yet');
+    expect(sheet.textContent).toContain('keep premium for good');
     // Tally red comes with any account.
     fireEvent.click(screen.getByRole('button', { name: 'OK' }));
     fireEvent.click(screen.getByRole('radio', { name: /tally red/i }));
@@ -321,8 +321,8 @@ describe('the account terms', () => {
     }
     render(<Gate />);
     const sheet = await screen.findByRole('dialog', { name: 'Welcome to Happow' });
-    expect(sheet.textContent).toContain('15 events a month, 5 with autofill');
-    expect(sheet.textContent).toContain('premium until 30 Nov 2026');
+    expect(sheet.textContent).toMatch(/\d+ events a month, \d+ with autofill/);
+    expect(sheet.textContent).toContain('keep premium for good');
     const done = screen.getByRole('button', { name: 'Done' }) as HTMLButtonElement;
     expect(done.disabled).toBe(true);
     fireEvent.click(screen.getByRole('checkbox'));

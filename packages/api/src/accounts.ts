@@ -157,7 +157,7 @@ export function accountRoutes({
   };
 
   /** The plan in force for a signed-in user and what it allows. */
-  async function planOf(user: { id: string }) {
+  async function planOf(user: { id: string; createdAt?: string }) {
     const { db } = need();
     const grants = await db.rpc<PlanGrant[]>('grants_active', { p_user: user.id });
     const p = effectivePlan({
@@ -166,6 +166,8 @@ export function accountRoutes({
       now: now(),
       earlyAccess: plans.earlyAccess,
       timeZone,
+      earlyUsers: plans.earlyUsers,
+      createdAt: user.createdAt ?? null,
     });
     return {
       plan: p.plan,

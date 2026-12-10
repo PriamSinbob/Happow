@@ -283,13 +283,21 @@ describe('plans on /api/me', () => {
     (await api(sb, cfg)(req('me', { token: 'user-token' }))).json();
 
   it('is the account plan once the promotion is over', async () => {
+    const account = config.plans.plans.account;
     const ended = withPromo({ plan: 'premium', until: '2026-10-23' });
     expect(await me(supabase(), ended)).toMatchObject({
       plan: 'account',
       planSource: 'account',
       planEndsAt: null,
-      entitlements: { 'events.perMonth': 15, 'autofill.perMonth': 5, 'presets.premium': false },
-      usage: { events: { used: 3, limit: 15 }, autofill: { used: 1, limit: 5 } },
+      entitlements: {
+        'events.perMonth': account['events.perMonth'],
+        'autofill.perMonth': account['autofill.perMonth'],
+        'presets.premium': false,
+      },
+      usage: {
+        events: { used: 3, limit: account['events.perMonth'] },
+        autofill: { used: 1, limit: account['autofill.perMonth'] },
+      },
     });
   });
 

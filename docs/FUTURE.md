@@ -113,3 +113,9 @@ Everything not built yet, one line each: what, and why or what it waits for. Lau
 
 - **Arrival estimates** are straight line × 1.3 at 80 m/min; the evening queue uses the same estimates with no routing calls.
 - **In-app routes** use openrouteservice (2,000/day free) with a direct-line fallback; switch providers in `navigation.routing` when the quota runs out: Geoapify (3,000/day free), Mapbox (100k/month free, then $2 per 1,000), or self-hosted Valhalla on Hetzner (Poland €8.49–15.99/mo, Europe €29–57/mo, OSM rebuilt weekly).
+
+## Deals (after PLAN.md step 7)
+
+- Deals show on the place card; the list has no place rows yet, so "the place's list row" waits for one.
+- Taking a deal down is tied to the device that added it (`happow:deals.mine`); an account-wide "my deals" list would let the adder remove it from any device.
+- A moderator's removal is logged without the moderator's name.

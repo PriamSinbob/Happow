@@ -45,6 +45,11 @@ export const API_ERROR_CODES = [
   'too_many_invitations',
   'too_many_groups',
   'too_many_contacts',
+  'too_many_members',
+  'too_many_deals',
+  'too_many_chains',
+  'not_tonight',
+  'no_helpers',
   'already_claimed',
   'own_item',
   'reminder_refused',
@@ -95,6 +100,85 @@ export interface Prefill {
   entry: EntryType | null;
   /** Names as printed, one per line in the form. */
   performers: string[];
+}
+
+/** Someone on your help list (GET /api/help, PLAN.md step 12). */
+export interface HelpPersonRow {
+  id: string;
+  name: string | null;
+}
+
+/** An alert on now from someone who has you on their help list (GET /api/help/watch). */
+export interface HelpAlertRow {
+  id: string;
+  name: string | null;
+  startedAt: string;
+  endsAt: string;
+  /** Null until the phone sent a location. */
+  lat: number | null;
+  lng: number | null;
+  locatedAt: string | null;
+}
+
+/** Seats left tonight at an event (GET /api/seats, PLAN.md step 11); only while seats > 0. */
+export interface SeatRow {
+  eventId: string;
+  seats: number;
+  /** The door price tonight; null when not given. */
+  doorPrice: number | null;
+  currency: string | null;
+}
+
+/** One stop of a chain (GET /api/chains/:id, PLAN.md step 10), in the chain's order. */
+export type ChainStopRow =
+  | {
+      type: 'event';
+      id: string;
+      title: string;
+      startAt: string;
+      endAt: string;
+      venue: string | null;
+      cancelled: boolean;
+      lat: number;
+      lng: number;
+    }
+  | {
+      type: 'place';
+      id: string;
+      title: string;
+      /** The matching OSM tag, as in PlaceRow. */
+      kind: string;
+      openingHours: string | null;
+      lat: number;
+      lng: number;
+    };
+
+export interface ChainRow {
+  id: number;
+  name: string;
+  stops: ChainStopRow[];
+}
+
+/** A chain in a list (GET /api/chains?event=, GET /api/me/chains): `stops` is how many. */
+export interface ChainSummaryRow {
+  id: number;
+  name: string;
+  stops: number;
+}
+
+/** A deal on a place (GET /api/places/deals, PLAN.md step 7); `hours` in opening_hours syntax. */
+export interface DealRow {
+  id: number;
+  placeId: string;
+  label: string;
+  hours: string;
+}
+
+/** A deal in the moderators' look at the last week (GET /api/moderation → `deals`). */
+export interface RecentDealRow extends DealRow {
+  placeName: string;
+  /** When it was added, ISO 8601. */
+  at: string;
 }
 
 /** A place whose opening hours are unknown (GET /api/places/unknown). */
@@ -211,4 +295,20 @@ export interface EventUpdates {
   changedAt: string | null;
   /** The newest posts, newest first (`organiser.updatesPosts` of them). */
   posts: EventPost[];
+}
+
+/** A place the account added or changed, newest first (GET /api/me/places, the hosting face). */
+export interface MyPlace {
+  id: string;
+  name: string;
+  /** The place's OSM kind (amenity value). */
+  kind: string;
+  address: string | null;
+  lat: number;
+  lng: number;
+  /** True when this account added the place. */
+  added: boolean;
+  /** Its last action there (place_log): add, change, open, closed, report… */
+  action: string;
+  at: string;
 }

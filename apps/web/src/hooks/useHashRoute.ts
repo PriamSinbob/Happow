@@ -13,6 +13,8 @@ export type Route =
   | { name: 'moderate' }
   /** Someone's contact link, /c/<token>. */
   | { name: 'contact'; token: string }
+  /** A group's join link, /g/<token>. */
+  | { name: 'group'; token: string }
   | { name: 'about' };
 
 /** Screens about one event: its detail, and "Going there". */
@@ -52,6 +54,8 @@ function read(): Route | null {
   if (h === '#/moderate') return { name: 'moderate' };
   const contact = /^#\/c\/([A-Za-z0-9_-]{16,64})$/.exec(h);
   if (contact) return { name: 'contact', token: contact[1]! };
+  const group = /^#\/g\/([A-Za-z0-9_-]{16,64})$/.exec(h);
+  if (group) return { name: 'group', token: group[1]! };
   if (h === '#/about') return { name: 'about' };
   return null;
 }
@@ -60,6 +64,7 @@ export function routeHref(route: Route): string {
   if (route.name === 'add' && route.again) return AGAIN + encodeURIComponent(route.again);
   if (route.name === 'add' && route.place) return AT_PLACE + encodeURIComponent(route.place);
   if (route.name === 'contact') return `#/c/${route.token}`;
+  if (route.name === 'group') return `#/g/${route.token}`;
   return 'id' in route
     ? `${WITH_ID[route.name]}${encodeURIComponent(route.id)}`
     : `#/${route.name}`;
@@ -89,6 +94,13 @@ export function adoptContactPath(): void {
   const m = /^\/c\/([A-Za-z0-9_-]{16,64})\/?$/.exec(window.location.pathname);
   if (!m) return;
   window.history.replaceState(null, '', `/#/c/${m[1]}`);
+}
+
+/** A group's join link /g/<token> opens as the app's group route over the map. */
+export function adoptGroupPath(): void {
+  const m = /^\/g\/([A-Za-z0-9_-]{16,64})\/?$/.exec(window.location.pathname);
+  if (!m) return;
+  window.history.replaceState(null, '', `/#/g/${m[1]}`);
 }
 
 /**

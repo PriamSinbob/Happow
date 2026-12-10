@@ -53,11 +53,13 @@ export function snapTime(
   now: Date,
   end: Date,
   opts: { snapNowMin: number; stepMin: number },
+  /** The line's start: before now when it also runs back (Yesterday, PLAN.md step 6). */
+  start: Date = now,
 ): Date {
-  const ms = Math.min(end.getTime(), Math.max(now.getTime(), t.getTime()));
-  if (ms - now.getTime() < opts.snapNowMin * MIN) return now;
+  const ms = Math.min(end.getTime(), Math.max(start.getTime(), t.getTime()));
+  if (Math.abs(ms - now.getTime()) < opts.snapNowMin * MIN) return now;
   const step = opts.stepMin * MIN;
-  return new Date(Math.min(end.getTime(), Math.round(ms / step) * step));
+  return new Date(Math.min(end.getTime(), Math.max(start.getTime(), Math.round(ms / step) * step)));
 }
 
 /** Events running at the middle of each `binMin` bin from `from` to `to` (the Today histogram). */

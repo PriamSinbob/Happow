@@ -1,4 +1,4 @@
-import type { HappowConfig } from '@happow/core';
+import { liftInside, type HappowConfig } from '@happow/core';
 import { z } from 'zod';
 import type { User } from './accounts.js';
 import {
@@ -13,6 +13,7 @@ import {
   deviceHash,
   type Need,
 } from './http.js';
+import type { EmailSender } from './email.js';
 import { announce } from './notices.js';
 import { SupabaseError } from './supabase.js';
 
@@ -35,8 +36,13 @@ import { SupabaseError } from './supabase.js';
  *   GET    /api/contacts/link/:token        whose link it is (no account needed to see the name)
  *   POST   /api/contacts/link/:token        add them
  *   POST   /api/contacts/:id                {action: remove | block | unblock}
- *   POST   /api/contacts/groups             {id?, name, members?}
+ *   POST   /api/contacts/groups             {id?, name, members?, tags?, emails?}
  *   DELETE /api/contacts/groups/:id
+ *   POST   /api/contacts/groups/:id/link    a new join link for the group (the old one stops)
+ *   GET    /api/groups                      groups you own and are in, with their events
+ *   GET    /api/groups/join/:token          the group behind a join link (no account needed)
+ *   POST   /api/groups/join/:token          join it, having agreed
+ *   DELETE /api/groups/:id/membership       leave a group you are in
  *   POST   /api/friends                     {eventId, deviceId}: friends going
  *   PUT    /api/friends                     {eventId, show: true | false | null}
  */
@@ -51,6 +57,8 @@ export interface PrivateDeps {
   now: () => Date;
   fetch?: typeof fetch;
   pushSecret: string | undefined;
+  /** The app's email sender: group members known only by address get the invitation. */
+  email?: EmailSender | null;
 }
 
 const token = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/);
@@ -80,6 +88,7 @@ function mapError(err: unknown): never {
     if (err.code === 'HQ011') throw new ApiError(403, 'blocked');
     if (err.code === 'HQ012') throw new ApiError(409, 'too_many_groups');
     if (err.code === 'HQ013') throw new ApiError(409, 'too_many_invitations');
+    if (err.code === 'HQ014') throw new ApiError(409, 'too_many_members');
   }
   throw err;
 }
@@ -93,6 +102,7 @@ export function privateRoutes({
   now,
   fetch: doFetch,
   pushSecret,
+  email = null,
 }: PrivateDeps) {
   const cfg = config.app.private;
   const rpc = async <T>(name: string, args: object): Promise<T> => {
@@ -115,7 +125,11 @@ export function privateRoutes({
     if (!id && req.method === 'GET') {
       const user = await requireAnyUser(req);
       return json(
-        { events: await rpc('private_events_for', { p_user: user.id, ...point(u) }) },
+        {
+          events: (
+            await rpc<unknown[] | null>('private_events_for', { p_user: user.id, ...point(u) })
+          )?.map(liftInside),
+        },
         200,
         noStore,
       );
@@ -134,7 +148,7 @@ export function privateRoutes({
       });
       if (!ev) throw new ApiError(404, 'not_found');
       if (user && ev.invitation) await rpc('invitation_seen', { p_user: user.id, p_event: id });
-      return json({ event: ev }, 200, noStore);
+      return json({ event: liftInside(ev) }, 200, noStore);
     }
     // Reading the guests and answering are open to a waiting account; the rest is the owner's.
     const user = await (
@@ -177,8 +191,8 @@ export function privateRoutes({
         z.union([
           z.object({ link: z.literal(true), label: z.string().trim().max(40).optional() }),
           z.object({
-            people: z.array(uuid).max(200).optional(),
-            groups: z.array(z.number().int().positive()).max(20).optional(),
+            people: z.array(uuid).max(cfg.maxInvitationsPerEvent).optional(),
+            groups: z.array(z.number().int().positive()).max(cfg.maxGroups).optional(),
           }),
         ]),
       );
@@ -204,7 +218,52 @@ export function privateRoutes({
         p_groups: input.groups ?? [],
         p_max: cfg.maxInvitationsPerEvent,
       });
-      return json({ invited }, 200, noStore);
+      // Group members known only by address: an invitation email each once email can be sent
+      // (a single-use link apiece, never twice to one address); until then the inviter shares a
+      // link, so say how many wait.
+      const emails = input.groups?.length
+        ? await rpc<string[]>('group_emails', {
+            p_user: user.id,
+            p_groups: input.groups,
+            p_event: id,
+          })
+        : [];
+      let emailed = 0;
+      if (email && emails.length) {
+        const ev = await rpc<{ title?: string } | null>('private_event_get', {
+          p_user: user.id,
+          p_event: id,
+          p_token: null,
+          p_lat: null,
+          p_lng: null,
+        });
+        const p = await rpc<{ displayName: string | null }>('profile_get', { p_user: user.id });
+        for (const to of emails.slice(0, cfg.maxEmailsPerInvite)) {
+          const t = newToken();
+          let invitation: string | null = null;
+          try {
+            invitation = await rpc<string>('invite_link', {
+              p_user: user.id,
+              p_event: id,
+              p_token: t,
+              p_label: to.slice(0, 40),
+              p_max: cfg.maxInvitationsPerEvent,
+            });
+            await email.send({
+              to,
+              subject: `${p.displayName ?? 'Happow'}: ${ev?.title ?? ''}`.trim(),
+              text: `${p.displayName ?? ''} → ${ev?.title ?? ''}\n${config.app.site.url}/e/${encodeURIComponent(id)}?i=${t}`,
+            });
+            emailed++;
+          } catch (err) {
+            if (err instanceof ApiError && err.code === 'too_many_invitations') break;
+            // Not sent: the link goes, so it neither counts nor blocks a later try.
+            if (invitation)
+              await rpc('invitation_revoke', { p_user: user.id, p_id: invitation }).catch(() => {});
+          }
+        }
+      }
+      return json({ invited, emailed, emailsWaiting: emails.length - emailed }, 200, noStore);
     }
     if (action === 'guests' && req.method === 'GET')
       return json(
@@ -298,6 +357,13 @@ export function privateRoutes({
             id: z.number().int().positive().nullable().optional(),
             name: z.string().trim().min(1).max(40),
             members: z.array(uuid).max(cfg.maxContacts).optional(),
+            /** Free text, a few per group. */
+            tags: z.array(z.string().trim().min(1).max(30)).max(10).optional(),
+            /** People not on Happow yet, by address. */
+            emails: z
+              .array(z.string().trim().toLowerCase().email().max(254))
+              .max(cfg.maxContacts)
+              .optional(),
           }),
         );
         const id = await rpc<number>('group_save', {
@@ -306,8 +372,22 @@ export function privateRoutes({
           p_name: input.name,
           p_members: input.members ?? null,
           p_max: cfg.maxGroups,
+          p_tags: input.tags ?? null,
+          p_emails: input.emails ?? null,
+          p_max_members: cfg.maxContacts,
         });
         return json({ id: Number(id) }, 200, noStore);
+      }
+      if (path.length === 3 && path[2] === 'link' && req.method === 'POST') {
+        const id = Number(path[1]);
+        if (!Number.isInteger(id)) throw new ApiError(404, 'not_found');
+        await named(user);
+        const t = await rpc<string>('group_link_new', {
+          p_user: user.id,
+          p_id: id,
+          p_token: newToken(),
+        });
+        return json({ token: t, url: `/g/${t}` }, 201, noStore);
       }
       if (path.length === 2 && req.method === 'DELETE') {
         const id = Number(path[1]);
@@ -359,5 +439,45 @@ export function privateRoutes({
     throw new ApiError(404, 'not_found');
   }
 
-  return { privateEvents, invitations, contacts, friends };
+  /** /api/groups: the groups you own and are in, join links, leaving. */
+  async function groups(req: Request, path: string[]): Promise<Response> {
+    if (path[0] === 'join' && path.length === 2) {
+      if (!token.safeParse(path[1]).success) throw new ApiError(404, 'not_found');
+      if (req.method === 'GET') {
+        const info = await rpc<object | null>('group_link_info', { p_token: path[1] });
+        if (!info) throw new ApiError(404, 'not_found');
+        return json(info, 200, noStore);
+      }
+      if (req.method === 'POST') {
+        // Joining is accepting an invitation: open to a waiting account, as contact links are.
+        const user = await requireAnyUser(req);
+        await guard(user);
+        await named(user);
+        return json(
+          await rpc('group_join', {
+            p_user: user.id,
+            p_token: path[1],
+            p_max_members: cfg.maxContacts,
+          }),
+          200,
+          noStore,
+        );
+      }
+    }
+    const user = await requireAnyUser(req);
+    if (!path.length && req.method === 'GET')
+      return json({ groups: await rpc('groups_with_events', { p_user: user.id }) }, 200, noStore);
+    if (path.length === 2 && path[1] === 'membership' && req.method === 'DELETE') {
+      const id = Number(path[0]);
+      if (
+        !Number.isInteger(id) ||
+        !(await rpc<boolean>('group_leave', { p_user: user.id, p_id: id }))
+      )
+        throw new ApiError(404, 'not_found');
+      return json({ ok: true }, 200, noStore);
+    }
+    throw new ApiError(404, 'not_found');
+  }
+
+  return { privateEvents, invitations, contacts, friends, groups };
 }
