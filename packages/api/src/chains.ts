@@ -49,7 +49,14 @@ export function chainRoutes({ config, need, requireUser }: ChainDeps) {
         z.object({
           id: z.number().int().positive().optional(),
           name: z.string().trim().min(1).max(cfg.nameMaxChars),
-          stops: z.array(stop).min(2).max(cfg.maxStops),
+          stops: z
+            .array(stop)
+            .min(2)
+            .max(cfg.maxStops)
+            .refine(
+              (s) => new Set(s.map((x) => JSON.stringify(x))).size === s.length,
+              'each stop once',
+            ),
         }),
       );
       try {

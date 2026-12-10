@@ -26,8 +26,9 @@ create index chain_stops_place_idx on chain_stops (place_id) where place_id is n
 alter table chain_stops enable row level security;
 
 -- Creates a chain (p_id null) or replaces its name and stops: [{eventId} | {placeId}] in order.
--- An event stop must be public and the account's to host: its organiser, or its adder (an
--- approved submission). Any place may be a stop.
+-- An event stop must be the account's to host: its organiser, or its adder (an approved
+-- submission); a moderator's hidden event never. Any place may be a stop. Reads show only public
+-- events.
 create function chain_save(p_user uuid, p_id bigint, p_name text, p_stops jsonb,
   p_max_stops integer, p_max_chains integer)
 returns bigint
@@ -64,7 +65,7 @@ begin
     v_event := s ->> 'eventId';
     v_place := s ->> 'placeId';
     if v_event is not null then
-      if not exists (select 1 from events where id = v_event) then
+      if not exists (select 1 from events where id = v_event and not hidden) then
         raise exception 'unknown event' using errcode = 'P0002';
       end if;
       if coalesce(event_role(p_user, v_event), '') not in ('organiser', 'contributor') then
@@ -124,7 +125,7 @@ as $$
           'lat', st_y(p.point::geometry), 'lng', st_x(p.point::geometry))
         end as j
       from chain_stops s
-      left join events e on e.id = s.event_id and e.visibility = 'public'
+      left join events e on e.id = s.event_id and e.visibility = 'public' and not e.hidden
       left join venues v on v.id = e.venue_id
       left join places p on p.osm_id = s.place_id
       left join place_changes pc on pc.place_id = p.osm_id
@@ -148,7 +149,9 @@ as $$
     '[]'::jsonb)
   from chains c
   where c.removed_at is null
-    and exists (select 1 from chain_stops s where s.chain_id = c.id and s.event_id = p_event);
+    and exists (select 1 from chain_stops s join events e on e.id = s.event_id
+      where s.chain_id = c.id and s.event_id = p_event and e.visibility = 'public'
+        and not e.hidden);
 $$;
 
 -- The account's own chains, for the hosting face.

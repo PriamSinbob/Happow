@@ -170,6 +170,9 @@ export function App() {
   const [queueDay, setQueueDay] = useState<string | null>(null);
   // A chain isolated on the map (PLAN.md step 10).
   const [chain, setChain] = useState<ChainRow | null>(null);
+  useEffect(() => {
+    if (!on('chains')) setChain(null);
+  }, [on]);
   const openChain = useCallback((id: number) => {
     loadChain(id).then(
       (c) => {
@@ -372,15 +375,17 @@ export function App() {
   const invited = useAcceptedInvitations();
   // Private events you own or are invited to, from the API with your sign-in.
   const priv = usePrivateEvents();
+  // The evening queue opened from a chain on the full map reads your saved events too.
+  const queueAll = !!queueDay && planView.view === 'all';
   const myIds = useMemo(
-    () => [...(viewIds(myList, planView.view, invited) ?? [])],
-    [myList, planView.view, invited],
+    () => [...(viewIds(myList, queueAll ? 'saved' : planView.view, invited) ?? [])],
+    [myList, planView.view, invited, queueAll],
   );
   const known = useMemo(
     () => [...loaded.events, ...loaded.around, ...priv],
     [loaded.events, loaded.around, priv],
   );
-  const mine = useMyEvents(repo, myIds, searchCenter, known, inPlans);
+  const mine = useMyEvents(repo, myIds, searchCenter, known, inPlans || queueAll);
   // On the map, a view keeps the time line and the filters: "this evening" plus "my plans" shows
   // tonight's plans. Outside the reach they still show: they're yours.
   const shownNow = useCallback(
@@ -614,6 +619,7 @@ export function App() {
     !addGate &&
     !placeEdit &&
     !queueDay &&
+    !chain &&
     !needsTerms;
   useEffect(() => {
     if (!idle || offer) return;
@@ -1073,6 +1079,7 @@ export function App() {
         !loading &&
         !error &&
         !filtered &&
+        !chain &&
         mapEvents.length === 0 && (
           <EmptyArea bottom={timelineHeight} onAdd={() => startAdd('event')} />
         )}

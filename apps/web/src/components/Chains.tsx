@@ -17,6 +17,7 @@ import {
   useChainsFor,
   useVisited,
 } from '../chains';
+import { setAttendance } from '../attendance';
 import { config, region } from '../config';
 import { errorText } from '../errors';
 import { formatTime } from '../format';
@@ -136,7 +137,12 @@ export function ChainPanel({
             <button
               type="button"
               className="btn btn--primary"
-              onClick={() => markVisited(stopKey(next))}
+              onClick={() => {
+                markVisited(stopKey(next));
+                // At an event the same tap tells the event, as on its card.
+                if (next.type === 'event')
+                  void setAttendance(next.id, 'here', true).catch(() => {});
+              }}
             >
               {t('presence.imHere')}
             </button>
@@ -148,7 +154,9 @@ export function ChainPanel({
           </div>
         </div>
       ) : (
-        <p className="muted">{t(done ? 'chains.finished' : 'chains.nothingOpen')}</p>
+        <p className="muted">
+          {t(done === chain.stops.length ? 'chains.finished' : 'chains.nothingOpen')}
+        </p>
       )}
     </section>
   );

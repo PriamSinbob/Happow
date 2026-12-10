@@ -90,7 +90,9 @@ export function HostingFace({
       new Date(e.endAt) > new Date(),
   );
   // What a chain may link: your public events (organised or added) and your places.
-  const chainable = upcoming.filter((e) => e.visibility === 'public' && e.role !== 'owner');
+  const chainable = upcoming.filter(
+    (e) => e.visibility === 'public' && e.role !== 'owner' && !e.hidden,
+  );
   const guests = upcoming.filter((e) => e.visibility === 'private' && e.guests);
   const own = (groups ?? []).filter((g) => g.own);
 
@@ -218,10 +220,10 @@ export function HostingFace({
               ) : chains.length ? (
                 <ul className="my-events">
                   {chains.map((c) => (
-                    <li key={c.id} className="my-events__row">
+                    <li key={c.id}>
                       <button
                         type="button"
-                        className="my-events__open"
+                        className="my-events__row my-events__open"
                         onClick={() => onChain(c.id)}
                       >
                         <span className="my-events__title">
