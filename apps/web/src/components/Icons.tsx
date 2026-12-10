@@ -196,3 +196,16 @@ export function glyphSvg(id: string, size: number): string {
     .map((d) => `<path d="${d}"/>`)
     .join('')}</svg>`;
 }
+
+/**
+ * The Google Maps button's face: the map pin and the word "Google", in Happow's own type and
+ * colours (no Google logos). The link around it carries the full name for screen readers.
+ */
+export function MapsLabel({ word }: { word: string }) {
+  return (
+    <span className="maps-label" aria-hidden>
+      <Icon name="pin" size={18} />
+      {word}
+    </span>
+  );
+}

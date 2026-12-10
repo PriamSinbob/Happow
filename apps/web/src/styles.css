@@ -5002,3 +5002,10 @@ a.row {
   gap: 10px;
   min-height: 44px;
 }
+
+/* The Google Maps button: pin and the word, no logo. */
+.maps-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

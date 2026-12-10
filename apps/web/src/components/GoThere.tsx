@@ -11,7 +11,7 @@ import { useMapTheme, type OwnLayerPaint } from '../mapTheme';
 import { headingAlong, pathLength, progress } from '../nav';
 import { sendThanks, thanked } from '../thanks';
 import { FlagNotice } from './EventMeta';
-import { glyphSvg, Icon } from './Icons';
+import { glyphSvg, Icon, MapsLabel } from './Icons';
 import { glyphOf } from '../pins';
 import { rasterStyle } from './MapView';
 
@@ -218,8 +218,9 @@ export function GoThere({
               href={navigationUrl(ev.point.lat, ev.point.lng)}
               target="_blank"
               rel="noreferrer"
+              aria-label={t('nav.googleMaps')}
             >
-              {t('nav.googleMaps')}
+              <MapsLabel word={t('nav.google')} />
             </a>
           )}
         </div>

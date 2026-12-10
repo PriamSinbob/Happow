@@ -566,6 +566,8 @@ export const en = {
   'about.moderate': 'Moderation',
   'nav.inApp': 'Route in Happow',
   'nav.googleMaps': 'Google Maps',
+  // The brand name on the Google Maps button's face; the full name above is its spoken label.
+  'nav.google': 'Google',
   'nav.title': 'On the way',
   'nav.locating': 'Finding your position…',
   'nav.remaining': '{distance} · {minutes, plural, one {# min} other {# min}} walk',

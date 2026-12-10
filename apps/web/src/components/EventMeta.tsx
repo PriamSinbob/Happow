@@ -12,7 +12,7 @@ import {
   navigationUrl,
 } from '../format';
 import { useI18n } from '../i18n';
-import { Glyph, Icon } from './Icons';
+import { Glyph, Icon, MapsLabel } from './Icons';
 import { glyphOf } from '../pins';
 import { countEvent } from '../counts';
 
@@ -136,8 +136,9 @@ export function GoButtons({ ev, onGo }: { ev: NearbyEvent; onGo: () => void }) {
         target="_blank"
         rel="noreferrer"
         onClick={() => track('Directions', { via: 'google' })}
+        aria-label={t('nav.googleMaps')}
       >
-        <Icon name="navigate" size={16} /> {t('nav.googleMaps')}
+        <MapsLabel word={t('nav.google')} />
       </a>
     </>
   );

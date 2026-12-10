@@ -7,7 +7,7 @@ import type { UnknownSpot } from './MapView';
 import { track } from '../analytics';
 import type { Deal } from '../deals';
 import { DealLines } from './Deals';
-import { Glyph, Icon } from './Icons';
+import { Glyph, Icon, MapsLabel } from './Icons';
 
 const { walkingSpeedMPerMin, places } = config.app;
 
@@ -138,8 +138,9 @@ export function OpenPlaceCard({
           target="_blank"
           rel="noreferrer"
           onClick={() => track('Directions', { via: 'google' })}
+          aria-label={t('nav.googleMaps')}
         >
-          <Icon name="navigate" size={16} /> {t('nav.googleMaps')}
+          <MapsLabel word={t('nav.google')} />
         </a>
         {place.website && (
           <a className="btn" href={place.website} target="_blank" rel="noopener noreferrer">
@@ -208,8 +209,9 @@ export function UnknownPlaceCard({
           target="_blank"
           rel="noreferrer"
           onClick={() => track('Directions', { via: 'google' })}
+          aria-label={t('nav.googleMaps')}
         >
-          <Icon name="navigate" size={16} /> {t('nav.googleMaps')}
+          <MapsLabel word={t('nav.google')} />
         </a>
       </div>
     </article>

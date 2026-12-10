@@ -583,6 +583,8 @@ export const pl: Record<MessageKey, string> = {
   'about.moderate': 'Moderacja',
   'nav.inApp': 'Trasa w Happow',
   'nav.googleMaps': 'Mapy Google',
+  // The brand name on the Google Maps button's face; the full name above is its spoken label.
+  'nav.google': 'Google',
   'nav.title': 'W drodze',
   'nav.locating': 'Ustalamy Twoją pozycję…',
   'nav.remaining':
