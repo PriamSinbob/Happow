@@ -95,6 +95,8 @@ They then sign in like everyone else, in **About → Sign in** (an email code, o
 
 Requests leave the list once the person has signed in after their code was made, or after 7 days. **Delete** removes one by hand (it asks first); a code that already went out still works.
 
+**Locked out yourself** (signed out, so no one can open Admin → Codes, and Supabase's own sender is over its hourly limit): run `pnpm admin:code you@example.org` on your computer. It uses `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from `.env`, sends no email and prints a code; in the app, **About → Sign in** with that email, then type the code.
+
 **While they wait**, the person is already signed in on their phone as an account that waits for activation: they can accept invitations and save events, nothing else. In Supabase (**Authentication → Users**) these show as `p-…@pending.happow.invalid`. The Worker creates them itself, so this works with sign-ups off; each one is folded into the real account and deleted when the code is typed, or deleted after 30 days (`auth.pending.keepDays`) if it never is. Leave them alone.
 
 **Premium by hand (plan grants).** Every account created before `earlyUsers.before` in `config/plans.json` (midnight starting that day, Warsaw time) keeps premium with no end, worked out from the account's creation date: set that day to the public launch, and move it later to let more people in; nothing is written to the database. (The older `earlyAccess.until` promotion gave every account premium through 2026-11-30 and has ended.) To give one person premium beyond that (a tester, a partner organiser), add a grant:

@@ -19,6 +19,7 @@
     "districts": "tsx scripts/districts.ts",
     "launch:check": "tsx scripts/launch-check.ts",
     "push:keys": "tsx scripts/push-keys.ts",
+    "admin:code": "tsx scripts/admin-code.ts",
     "test:db": "vitest run --root scripts --no-file-parallelism",
     "ingest": "tsx packages/ingest/src/cli.ts",
     "deploy": "pnpm --filter @happow/web build && wrangler deploy"
