@@ -70,10 +70,10 @@ describe.skipIf(!url || !local)('places in pages', () => {
 
   it("replaces one tile's places and leaves the rest of the region alone", async () => {
     const tile = { west: 31, south: -30.485, east: 31.5, north: -30.46 };
-    // f and g are in the tile; the tile now lists g and a new one, so f goes.
+    // f and g are in the tile; the tile now lists g and a new one (inside the 5 km read), so f goes.
     const res = await store().replacePlaces(
       region,
-      [place('g', -30.47, 31, '24/7'), place('i', -30.465, 31.2, '24/7')],
+      [place('g', -30.47, 31, '24/7'), place('i', -30.465, 31.01, '24/7')],
       tile,
     );
     expect(res).toEqual({ removed: 1, kept: false });
