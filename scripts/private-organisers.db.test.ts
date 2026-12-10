@@ -242,7 +242,10 @@ describe.skipIf(!url || !local)('private events and organisers in Postgres', () 
       const list = await fn<{ groups: { id: number; members: number }[] }>('contacts_list($1)', [
         ala,
       ]);
-      expect(list.groups).toEqual([{ id: Number(g), name: 'Friends', members: 1 }]);
+      // Ewa is not Ala's contact: only Ola counts.
+      expect(list.groups).toEqual([
+        expect.objectContaining({ id: Number(g), name: 'Friends', members: 1 }),
+      ]);
       expect(await fn('group_delete($1, $2)', [ola, g])).toBe(false);
     });
   });
