@@ -369,6 +369,16 @@ describe('POST /api/submissions', () => {
     expect(n.event.densityCell).toMatch(/^88/);
   });
 
+  it('stores an event outside the cities in the country-wide region', async () => {
+    const web = backend({ rpc: { ...allow, submit_event: () => ({ body: 'uuid' }) } });
+    const api = createApi(env, { config, fetch: web.fetch, now, geocoder, extractor: null });
+    const event = { ...valid.event, point: { lat: 50.4347, lng: 16.6614 } };
+    const res = await api(post('submissions', { ...valid, regionId: 'wroclaw', event }));
+    expect(res.status).toBe(201);
+    const call = web.calls.find((c) => c.name === 'submit_event')!;
+    expect(call.args.p_region).toBe(config.regions.find((r) => r.fallback)!.id);
+  });
+
   it('passes the age choice, family toggle and entry type to the event', async () => {
     const web = backend({ rpc: { ...allow, submit_event: () => ({ body: 'uuid' }) } });
     const api = createApi(env, { config, fetch: web.fetch, now, geocoder, extractor: null });
@@ -381,7 +391,7 @@ describe('POST /api/submissions', () => {
   });
 
   it.each([
-    ['outside the region', { point: { lat: 52.23, lng: 21.01 } }, 'outside_region'],
+    ['outside every region', { point: { lat: 52.52, lng: 13.4 } }, 'outside_region'],
     ['in the past', { start: '2026-10-01T10:00', end: null }, 'invalid_input'],
     ['ending before it starts', { end: '2026-10-24T09:00' }, 'invalid_input'],
     ['with an unknown category', { categoryIds: ['nope'] }, 'invalid_input'],
@@ -796,12 +806,44 @@ describe('GET /api/places', () => {
     expect(web.calls.find((c) => c.name === 'places_area')!.args).toMatchObject({
       lat: 51.1,
       lng: 17.05,
-      max_places: 3000,
+      max_places: config.app.places.pageSize,
     });
     const again = await api(
       get('lat=51.1&lng=17.05&r=5000', { 'if-none-match': res.headers.get('etag')! }),
     );
     expect(again.status).toBe(304);
+  });
+
+  it('reads past the database row cap in pages, up to maxPerArea', async () => {
+    const paged = {
+      ...config,
+      app: { ...config.app, places: { ...config.app.places, pageSize: 2, maxPerArea: 5 } },
+    };
+    const all = Array.from({ length: 6 }, (_, i) => ({ ...rows[0]!, id: `node/${i}` }));
+    const page = (a: Record<string, unknown>) => {
+      const skip = Number(a.skip ?? 0);
+      return all.slice(skip, skip + Number(a.max_places));
+    };
+    const web = backend({ rpc: { places_area: (a) => ({ body: page(a) }) } });
+    const res = await createApi(env, { config: paged, fetch: web.fetch })(
+      get('lat=51.1&lng=17.05&r=5000'),
+    );
+    expect((await res.json()).places.map((p: { id: string }) => p.id)).toEqual(
+      all.slice(0, 5).map((p) => p.id),
+    );
+    expect(web.calls.map((c) => [c.args.skip, c.args.max_places])).toEqual([
+      [undefined, 2],
+      [2, 2],
+      [4, 1],
+    ]);
+    // A database without paging yet answers the first page.
+    const old = backend({
+      rpc: { places_area: (a) => (a.skip ? { status: 404, body: {} } : { body: page(a) }) },
+    });
+    const first = await createApi(env, { config: paged, fetch: old.fetch })(
+      get('lat=51.1&lng=17.05&r=5000'),
+    );
+    expect((await first.json()).places).toHaveLength(2);
   });
 
   it('lets nothing keep an empty answer', async () => {
@@ -977,7 +1019,7 @@ describe('adding and correcting places', () => {
     expect((await run('places', place, {}).res).status).toBe(401);
     for (const bad of [
       { kind: 'amenity=bank' },
-      { point: { lat: 52.2, lng: 21 } },
+      { point: { lat: 52.52, lng: 13.4 } }, // outside every region
       { openingHours: 'Mo-Fr sunrise-sunset' },
       { openingHours: 'Mo-Su off' },
       { website: 'http://127.0.0.1/' },

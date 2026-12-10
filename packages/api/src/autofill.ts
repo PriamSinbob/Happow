@@ -1,5 +1,6 @@
 import {
   getRegion,
+  regionCity,
   quota,
   usageMonth,
   type Entitlements,
@@ -89,7 +90,7 @@ export function autofillRoutes({
         venueName: e.venueName,
         street: e.address.street,
         postalCode: e.address.postalCode,
-        city: e.address.city ?? region.localities?.[0] ?? region.name[region.locale],
+        city: e.address.city ?? regionCity(region),
         countryCode: region.countryCode,
       },
       region.bbox,
@@ -299,7 +300,7 @@ export function autofillRoutes({
       {
         street: q,
         venueName: q,
-        city: region.localities?.[0] ?? region.name[region.locale],
+        city: regionCity(region),
         countryCode: region.countryCode,
       },
       region.bbox,

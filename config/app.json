@@ -305,6 +305,7 @@
     ],
     "minZoom": 14,
     "maxPerArea": 3000,
+    "pageSize": 1000,
     "cacheMinutes": 30,
     "addsPerDayPerAccount": 10,
     "changesPerDayPerAccount": 20,

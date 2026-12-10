@@ -1,5 +1,6 @@
 import {
   rateLimitIntervalMs,
+  regionCity,
   scoreConfidence,
   type Category,
   type HappowConfig,
@@ -319,7 +320,7 @@ async function runSource(
             ...parsed.locationQuery,
             // Pages that leave the city out are in the region's city: without it, a same-named
             // street in a nearby village wins.
-            city: parsed.locationQuery.city || region.localities?.[0] || region.name[region.locale],
+            city: parsed.locationQuery.city || regionCity(region),
             countryCode: region.countryCode,
           },
           region.bbox,

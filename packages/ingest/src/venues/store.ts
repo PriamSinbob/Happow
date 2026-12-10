@@ -71,16 +71,24 @@ export class VenueStore {
   /**
    * The region's places as OSM lists them now, in one statement. Places OSM no longer lists are
    * removed, unless the answer is much shorter than what is stored (a cut-off Overpass reply).
+   * `within` limits the replace to one tile of the region (west and south edges in, east and
+   * north out): only that tile's stored places are counted and removed.
    */
   async replacePlaces(
     regionId: string,
     places: OsmVenue[],
+    within?: { west: number; south: number; east: number; north: number },
   ): Promise<{ removed: number; kept: boolean }> {
+    const tile = within
+      ? ` and st_x(point::geometry) >= $2 and st_x(point::geometry) < $3
+          and st_y(point::geometry) >= $4 and st_y(point::geometry) < $5`
+      : '';
+    const tileArgs = within ? [within.west, within.east, within.south, within.north] : [];
     await this.db.query('begin');
     try {
       const before = await this.db.query(
-        `select count(*)::int as n from places where region_id = $1 and source = 'osm'`,
-        [regionId],
+        `select count(*)::int as n from places where region_id = $1 and source = 'osm'${tile}`,
+        [regionId, ...tileArgs],
       );
       await this.db.query(
         `insert into places (osm_id, region_id, name, kind, point, address, website,
@@ -110,8 +118,8 @@ export class VenueStore {
       const gone = complete
         ? // Places people added are not OSM's to remove.
           await this.db.query(
-            `delete from places where region_id = $1 and seen_at < now() and source = 'osm'`,
-            [regionId],
+            `delete from places where region_id = $1 and seen_at < now() and source = 'osm'${tile}`,
+            [regionId, ...tileArgs],
           )
         : { rowCount: 0 };
       await this.db.query('commit');

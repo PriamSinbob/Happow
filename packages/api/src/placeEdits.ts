@@ -1,6 +1,6 @@
 import {
   getRegion,
-  isInBbox,
+  regionForPoint,
   parseOpeningHours,
   placeKindTag,
   type HappowConfig,
@@ -225,11 +225,11 @@ export function placeEditRoutes({
     const user = await caller(req);
     const { db } = need();
     const input = await body(req, addSchema);
-    const region = getRegion(config, input.regionId);
     // An app with older config may still send a merged kind ("amenity=bar"): stored as the pub.
     const kind = placeKindTag(cfg.kinds, input.kind);
     if (!kind) throw new ApiError(400, 'invalid_input', 'kind');
-    if (!isInBbox(input.point, region.bbox)) throw new ApiError(400, 'outside_region');
+    const region = regionForPoint(config, input.point, input.regionId);
+    if (!region) throw new ApiError(400, 'outside_region');
     let website: string | null = null;
     if (input.website) {
       const url = /^https?:\/\//i.test(input.website) ? input.website : `https://${input.website}`;

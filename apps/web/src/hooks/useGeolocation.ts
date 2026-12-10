@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { distanceM, isInBbox, type LatLng, type Region } from '@happow/core';
+import { distanceM, isInRegion, regionAt, type LatLng, type Region } from '@happow/core';
 import { config, moveToRegionAt } from '../config';
 
 export type LocationStatus = 'locating' | 'ok' | 'denied' | 'unavailable' | 'outside';
@@ -48,8 +48,11 @@ export function useGeolocation(region: Region): LocationState {
             return;
           }
           last.current = { pos: here, accuracy, at: Date.now() };
-          const inside = isInBbox(here, region.bbox);
-          // In another city we cover: switch to its region (the page reloads once).
+          // The country-wide region holds a point only where no city region does.
+          const there = region.fallback ? regionAt(config, here) : null;
+          const inside = isInRegion(here, region) && !(there && !there.fallback);
+          // In another city we cover, or out of the cities into the country-wide region: switch
+          // to that region (the page reloads once). Outside every region: stay and say so.
           if (!inside && moveToRegionAt(here)) return;
           setFix({ position: here, accuracy });
           setStatus(inside ? 'ok' : 'outside');

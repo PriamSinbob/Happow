@@ -70,6 +70,19 @@ export const regionSchema = z.object({
   center: latLngSchema,
   defaultZoom: z.number().min(0).max(22),
   bbox: z.object({ west: z.number(), south: z.number(), east: z.number(), north: z.number() }),
+  /**
+   * A coarse outline inside the bbox, `[lng, lat]` corners: a point must also be inside it (a
+   * country's bbox also covers its neighbours). None: the bbox alone.
+   */
+  outline: z
+    .array(z.tuple([z.number(), z.number()]))
+    .min(3)
+    .optional(),
+  /**
+   * A country-wide region for everything outside the specific regions: a point belongs to it only
+   * when no other region holds it (`regionAt`). Same app, a coarser first map (`defaultZoom`).
+   */
+  fallback: z.boolean().default(false),
   enabledSources: z.array(z.string()),
   seedFile: z.string().optional(),
   /** Demo places (the shape /api/places answers with) for running without a backend. */
@@ -407,6 +420,11 @@ export const appConfigSchema = z.object({
     minZoom: z.number().min(0).max(22),
     /** Places in one area snapshot, nearest first. */
     maxPerArea: z.number().int().positive(),
+    /**
+     * Rows per database read: the area is read in pages of this many until a short page or
+     * `maxPerArea`. At most PostgREST's `max-rows` (1,000 on Supabase), or pages come back short.
+     */
+    pageSize: z.number().int().positive().default(1000),
     /** Phones and caches keep an area's places this long; a change by someone else shows after it. */
     cacheMinutes: z.number().positive(),
     /** Places one account may add in a day, and changes it may make to places. */

@@ -94,6 +94,8 @@ export class NominatimGeocoder implements Geocoder {
         'venue',
         { q: [clean(q.venueName), postal, city].filter(Boolean).join(', ') },
       ]);
+    // No town to go by (a country-wide region): the name or what was typed, as it is, in the bbox.
+    else if (clean(q.venueName)) attempts.push(['venue', { q: clean(q.venueName)! }]);
 
     for (const [precision, params] of attempts) {
       const hit = await this.search(params, q.countryCode, bbox, { postal });

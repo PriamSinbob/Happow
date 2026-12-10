@@ -57,3 +57,15 @@ export function isInBbox(
 ): boolean {
   return p.lng >= bbox.west && p.lng <= bbox.east && p.lat >= bbox.south && p.lat <= bbox.north;
 }
+
+/** Whether a point is inside a polygon of `[lng, lat]` corners (even-odd rule; closed or not). */
+export function isInOutline(p: LatLng, outline: readonly (readonly [number, number])[]): boolean {
+  let inside = false;
+  for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+    const [xi, yi] = outline[i]!;
+    const [xj, yj] = outline[j]!;
+    if (yi > p.lat !== yj > p.lat && p.lng < ((xj - xi) * (p.lat - yi)) / (yj - yi) + xi)
+      inside = !inside;
+  }
+  return inside;
+}
