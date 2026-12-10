@@ -92,6 +92,7 @@ import type { IconName } from './components/Icons';
 import type { PinMode } from './pins';
 import { storage } from './storage';
 import { useTheme } from './theme';
+import { startVisit } from './visits';
 
 import { countEvent } from './counts';
 
@@ -175,6 +176,19 @@ export function App() {
   const [at, setAt] = useState<Date | null>(null);
   const [day, setDay] = useState<number | null>(null);
   const [liveOnly, setLiveOnly] = useState(false);
+  // Repeat visits look wider (PLAN.md step 8): once per page load, on the bare Today map.
+  const visited = useRef(false);
+  useEffect(() => {
+    if (visited.current) return;
+    visited.current = true;
+    const start = startVisit(radius);
+    // For this visit only: the remembered reach stays the one picked.
+    if (start.radiusM !== radius) setRadius(start.radiusM, { remember: false });
+    else if (start.laterMin) {
+      const step = config.app.timeline.stepMin * 60_000;
+      setAt(new Date(Math.ceil((Date.now() + start.laterMin * 60_000) / step) * step));
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   /** The line back to today, at the present moment. */
   const backToNow = () => {
     filters.setWindow('today');

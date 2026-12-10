@@ -526,6 +526,14 @@ export const appConfigSchema = z.object({
     /** Reminders sent in one tick at most; the rest go on the next. */
     maxPerTick: z.number().int().positive(),
   }),
+  /** Repeat visits look wider (PLAN.md step 8), on the device only. */
+  repeatVisit: z
+    .object({
+      withinHours: z.number().min(0.5).max(24),
+      /** Already at the widest reach: this much later on the time line instead. */
+      laterMinutes: z.number().int().min(5).max(240),
+    })
+    .default({ withinHours: 4, laterMinutes: 60 }),
   /** Deals on places (PLAN.md step 7). */
   deals: z
     .object({
