@@ -81,7 +81,7 @@ describe('launchItems', () => {
         analytics: { ...c.app.analytics, plausibleDomain: 'happow.app' },
       },
       sources: c.sources.map((s) => (s.beforeLaunch ? { ...s, enabled: false } : s)),
-      plans: { ...c.plans, earlyAccess: null },
+      plans: { ...c.plans, earlyAccess: null, earlyUsers: null },
     };
   };
 
