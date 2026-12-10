@@ -70,6 +70,16 @@ describe.skipIf(!url || !local)('the help button in Postgres', () => {
     expect(await fn('help_end($1)', [ala])).toBe(true);
     expect(await fn<unknown[]>('help_watch($1)', [ola])).toEqual([]);
     expect(await fn('help_locate($1, 51.2, 17.1)', [ala])).toBe(false);
+    // One that ran out is deleted by the cron job's purge.
+    await fn('help_start($1, 51.1, 17.03, 60)', [ala]);
+    await db.query(
+      "update help_alerts set ends_at = now() - interval '1 minute' where user_id = $1",
+      [ala],
+    );
+    expect(await fn<number>('help_purge()')).toBeGreaterThanOrEqual(1);
+    expect((await db.query('select 1 from help_alerts where user_id = $1', [ala])).rowCount).toBe(
+      0,
+    );
     const exported = await fn<{ help: { people: unknown[]; alert: unknown } }>(
       'account_export($1)',
       [ala],

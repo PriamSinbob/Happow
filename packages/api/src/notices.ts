@@ -157,6 +157,12 @@ export async function sendDueNotices(
   const cleaned = await db.rpc<number>('private_cleanup', {
     p_keep_days: app.private.keepAfterEndDays,
   });
+  // Help alerts that ran out (PLAN.md step 12): their location goes even if nobody looked.
+  try {
+    await db.rpc('help_purge', {});
+  } catch (err) {
+    console.error(JSON.stringify({ help: 'purge', error: String(err) }));
+  }
   // Accounts that waited for a code nobody typed: gone after `auth.pending.keepDays`.
   let expired = 0;
   try {

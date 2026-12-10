@@ -172,6 +172,15 @@ as $$
         from help_alerts a where a.user_id = p_user)));
 $$;
 
+-- The cron job: alerts that ran out, with their location, are deleted even when nobody looks.
+create function help_purge() returns integer
+language sql security definer
+set search_path = public, extensions
+as $$
+  with d as (delete from help_alerts where ends_at <= now() returning 1)
+  select count(*)::integer from d;
+$$;
+
 do $$
 declare
   f text;
@@ -181,7 +190,7 @@ begin
     'help_people_get(uuid)',
     'help_start(uuid, double precision, double precision, integer)',
     'help_locate(uuid, double precision, double precision)', 'help_end(uuid)',
-    'help_watch(uuid)', 'account_export(uuid)', 'account_export_m45(uuid)'
+    'help_watch(uuid)', 'help_purge()', 'account_export(uuid)', 'account_export_m45(uuid)'
   ] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
