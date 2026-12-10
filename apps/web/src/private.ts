@@ -287,12 +287,24 @@ export async function invitePeople(
   people: string[],
   groups: number[],
 ): Promise<number> {
+  return (await inviteAll(eventId, people, groups)).invited;
+}
+
+/**
+ * Invites people and groups; `emailsWaiting` counts the groups' members known only by address
+ * whom no email could reach yet (email is off): the inviter shares a link with them.
+ */
+export async function inviteAll(
+  eventId: string,
+  people: string[],
+  groups: number[],
+): Promise<{ invited: number; emailed: number; emailsWaiting: number }> {
   const token = await accessToken();
-  const { invited } = await api<{ invited: number }>(
+  const r = await api<{ invited: number; emailed?: number; emailsWaiting?: number }>(
     `private/${encodeURIComponent(eventId)}/invite`,
     { token, body: { people, groups } },
   );
-  return invited;
+  return { invited: r.invited, emailed: r.emailed ?? 0, emailsWaiting: r.emailsWaiting ?? 0 };
 }
 
 /** A single-use invite link, as an absolute URL to share. */

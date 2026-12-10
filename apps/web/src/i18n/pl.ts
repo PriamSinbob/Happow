@@ -1068,4 +1068,25 @@ export const pl: Record<MessageKey, string> = {
   'inside.from.stairs': 'Schody',
   'inside.from.lift': 'Winda',
   'place.floorUnknown': 'Piętro nieznane',
+  'error.too_many_members': 'Ta grupa jest pełna.',
+  'groups.emails': 'Osoby jeszcze bez Happow',
+  'groups.emailsHint': 'Adresy e-mail, po jednym w wierszu',
+  'groups.emailsCount':
+    '{count, plural, =0 {Brak adresów} one {# adres} few {# adresy} other {# adresów}}',
+  'groups.tags': 'Tagi',
+  'groups.tagsHint': 'np. akademik, 1 rok',
+  'groups.shareLink': 'Udostępnij link do grupy',
+  'groups.linkHint':
+    'Każdy z linkiem może dołączyć po wyrażeniu zgody; dostaje zaproszenia na wydarzenia tej grupy.',
+  'groups.shareText': 'Dołącz do „{name}” w Happow',
+  'groups.emailsWaiting':
+    '{count, plural, one {# osoba} few {# osoby} other {# osób}} z tych grup nie ma jeszcze Happow. Udostępnij link do grupy: dostaną zaproszenie, gdy dołączą.',
+  'groups.noEvents': 'Na razie nic nie zaplanowano.',
+  'groups.leave': 'Opuść grupę',
+  'groups.joinTitle': 'Dołącz do grupy',
+  'groups.linkGone': 'Ten link już nie działa.',
+  'groups.joined': 'Należysz do „{name}”. Jej wydarzenia są w Twoich planach.',
+  'groups.joinLead':
+    '{owner} zaprasza Cię do grupy „{name}”. Dołączając, trafiasz do niej i widzisz jej wydarzenia.',
+  'groups.join': 'Dołącz',
 };

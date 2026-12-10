@@ -4601,3 +4601,22 @@ a.row {
   letter-spacing: 0.04em;
   color: var(--muted);
 }
+
+/* A group's events: one list per group, under the account's groups. */
+.group-events {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.group-events__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.group-events .my-events__row.link-btn {
+  width: 100%;
+  text-align: left;
+}

@@ -7,7 +7,7 @@ import { captureArrival } from './attendance';
 import { App } from './App';
 import { captureAuthRedirect } from './auth';
 import { config } from './config';
-import { adoptContactPath, adoptEventPath } from './hooks/useHashRoute';
+import { adoptContactPath, adoptEventPath, adoptGroupPath } from './hooks/useHashRoute';
 import { detectLanguage, I18nProvider } from './i18n';
 import { captureInvite } from './private';
 import { captureShare } from './share';
@@ -17,6 +17,7 @@ import './styles.css';
 registerSW({ immediate: true });
 adoptEventPath();
 adoptContactPath();
+adoptGroupPath();
 captureArrival();
 captureInvite();
 // Before the app reads the URL: a sign-in from a code email's link or from Google lands here,
