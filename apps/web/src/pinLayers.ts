@@ -188,6 +188,14 @@ export function addPinLayers(m: maplibregl.Map) {
     layout: { ...common, 'icon-image': 'pin-lock', 'icon-offset': [-13, 11] },
     paint: { 'icon-opacity': opacity, 'icon-halo-width': 2 },
   });
+  // Last seats tonight (PLAN.md step 11): a ticket at the lower left, where only a private
+  // event's lock would sit (and a private event never has last seats).
+  layer({
+    id: 'pin-seats',
+    filter: ['all', notCluster, get('seats'), ['!', get('locked')]],
+    layout: { ...common, 'icon-image': 'pin-seats', 'icon-offset': [-13, 11] },
+    paint: { 'icon-opacity': opacity, 'icon-halo-width': 2 },
+  });
   // A followed artist's event carries a star at the upper left.
   layer({
     id: 'pin-star',

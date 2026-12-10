@@ -184,5 +184,23 @@ export function areaRoutes({ config, db, now }: AreaDeps) {
     });
   }
 
-  return { area, places, unknownPlaces, deals };
+  /**
+   * GET /api/seats?lat&lng&r → {seats: [{eventId, seats, doorPrice, currency}]}: events with last
+   * seats left now (PLAN.md step 11), on the same grid, cached for `lastSeats.cacheSeconds`.
+   */
+  async function seats(req: Request): Promise<Response> {
+    if (!db) throw new ApiError(503, 'not_configured');
+    const { key } = areaKey(req);
+    const rows = await db.rpc<unknown>('seats_area', {
+      lat: key.lat,
+      lng: key.lng,
+      radius_m: key.radiusM + areaSlackM(key.lat, refresh),
+      p_ahead_hours: config.app.lastSeats.aheadHours,
+    });
+    return cached(req, JSON.stringify({ seats: rows }), {
+      'cache-control': `public, max-age=${config.app.lastSeats.cacheSeconds}`,
+    });
+  }
+
+  return { area, places, unknownPlaces, deals, seats };
 }

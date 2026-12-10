@@ -48,6 +48,7 @@ export const API_ERROR_CODES = [
   'too_many_members',
   'too_many_deals',
   'too_many_chains',
+  'not_tonight',
   'already_claimed',
   'own_item',
   'reminder_refused',
@@ -98,6 +99,15 @@ export interface Prefill {
   entry: EntryType | null;
   /** Names as printed, one per line in the form. */
   performers: string[];
+}
+
+/** Seats left tonight at an event (GET /api/seats, PLAN.md step 11); only while seats > 0. */
+export interface SeatRow {
+  eventId: string;
+  seats: number;
+  /** The door price tonight; null when not given. */
+  doorPrice: number | null;
+  currency: string | null;
 }
 
 /** One stop of a chain (GET /api/chains/:id, PLAN.md step 10), in the chain's order. */

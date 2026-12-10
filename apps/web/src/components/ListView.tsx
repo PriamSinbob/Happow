@@ -1,4 +1,5 @@
 import { QuickLabels } from './Labels';
+import { SeatsBadge } from './Seats';
 import { useUnread } from '../updates';
 import { Fragment, useState } from 'react';
 import {
@@ -174,6 +175,7 @@ export function TimeRow({
             {tag && <span className="badge badge--going">{tag}</span>}
           </span>
         </span>
+        <SeatsBadge ev={ev} now={now} />
         {price && <span className="row__price">{price}</span>}
       </button>
       {onUnsave && (
@@ -214,6 +216,7 @@ function VenueLine({ ev, now, anchor, onSelect, mixed }: LineProps & { mixed: bo
             <QuickLabels ev={ev} className="tt-row__meta" />
           )}
         </span>
+        <SeatsBadge ev={ev} now={now} />
         {price && <span className="row__price">{price}</span>}
       </button>
     </li>

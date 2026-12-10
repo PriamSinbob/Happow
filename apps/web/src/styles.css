@@ -4901,3 +4901,20 @@ a.row {
   background: var(--ink);
   color: var(--paper);
 }
+
+/* Last seats (PLAN.md step 11): the ticket badge on a row, the line on the card. */
+.badge--seats {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  align-self: center;
+  flex: none;
+  white-space: nowrap;
+}
+.seats-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 600;
+}

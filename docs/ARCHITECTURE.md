@@ -217,3 +217,4 @@ What the build of [PLAN.md](PLAN.md) added to the database, step by step. Every 
 | 8 Repeat visits     | none (on the device: `happow:visit`)      | The last visit's time; the reach is the remembered `happow:radius`                                                      |
 | 9 Quick-view labels | none                                      | Wordless marks on rows and cards from fields events already carry (`labels` in config: order, how many fit a row)       |
 | 10 Chains           | `chains`, `chain_stops`                   | A named route of events and places in order, by its creator; visited stops stay on the device (`happow:chains.visited`) |
+| 11 Last seats       | `last_seats`                              | Seats left tonight and the door price of a claimed event, set by its organiser                                          |

@@ -79,6 +79,7 @@ import { FeatureOffer, Welcome } from './components/Welcome';
 import { AddDealSheet } from './components/Deals';
 import { ChainPanel } from './components/Chains';
 import { loadChain } from './chains';
+import { SeatsContext, useSeats } from './seats';
 import { useDeals } from './deals';
 import { FollowedGroup, FollowedScreen, SearchPanel } from './components/Follow';
 import { useFollowMatches, useFollowSync } from './follows';
@@ -437,6 +438,12 @@ export function App() {
   // Deals on places (PLAN.md step 7): on the place card at the time looked at, never a pin.
   const dealsByPlace = useDeals(searchCenter, on('deals') && showPlaces);
   const [dealPlace, setDealPlace] = useState<string | null>(null);
+  // Last seats tonight (PLAN.md step 11): rows, cards and pin badges.
+  const seatsByEvent = useSeats(searchCenter, now);
+  const seatIds = useMemo(
+    () => new Set([...seatsByEvent.values()].filter((s) => s.seats > 0).map((s) => s.eventId)),
+    [seatsByEvent],
+  );
   const placesOnMap = useMemo(
     () =>
       showPlaces && chain
@@ -805,673 +812,687 @@ export function App() {
   };
 
   return (
-    <div className="app">
-      <main className="stage">
-        <MapView
-          center={searchCenter}
-          radiusM={radius}
-          events={mapEvents}
-          unread={unread}
-          now={pinTime}
-          pinMode={pinMode}
-          went={went}
-          // A pin with several events is selected through any one of them.
-          selectedId={selectedId ?? placeIds?.[0] ?? null}
-          // A tap on the bare map (null) closes whatever card is open.
-          onSelect={(id) => {
-            setCard(id ? { kind: 'event', id } : null);
-            setParked(false);
-          }}
-          places={placesOnMap}
-          unknownPlaces={unknownOnMap}
-          selectedPlaceId={openPlaceId}
-          onSelectOpenPlace={(id) => {
-            setCard({ kind: 'place', id });
-            setParked(false);
-          }}
-          onSelectPlace={(eventIds) => {
-            setCard({ kind: 'venue', eventIds });
-            setParked(false);
-          }}
-          bottomInset={timelineHeight}
-          recenter={recenter}
-          flyTo={flyTo}
-          focus={focus}
-          hotspot={inPlans ? null : guidance.hotspot}
-          onHotspot={() => setCard({ kind: 'hotspot' })}
-          previewRadiusM={previewRadius}
-          onCity={() => setRadius(maxM)}
-          pinned={point !== null}
-          onSetPoint={(p) => {
-            setPoint(p);
-            clearCards();
-          }}
-          lit={on('atlas') ? atlas.lit : null}
-          cellRadiusM={atlas.cellRadiusM}
-        />
-      </main>
+    <SeatsContext.Provider value={seatsByEvent}>
+      <div className="app">
+        <main className="stage">
+          <MapView
+            center={searchCenter}
+            radiusM={radius}
+            events={mapEvents}
+            unread={unread}
+            now={pinTime}
+            pinMode={pinMode}
+            went={went}
+            seats={seatIds}
+            // A pin with several events is selected through any one of them.
+            selectedId={selectedId ?? placeIds?.[0] ?? null}
+            // A tap on the bare map (null) closes whatever card is open.
+            onSelect={(id) => {
+              setCard(id ? { kind: 'event', id } : null);
+              setParked(false);
+            }}
+            places={placesOnMap}
+            unknownPlaces={unknownOnMap}
+            selectedPlaceId={openPlaceId}
+            onSelectOpenPlace={(id) => {
+              setCard({ kind: 'place', id });
+              setParked(false);
+            }}
+            onSelectPlace={(eventIds) => {
+              setCard({ kind: 'venue', eventIds });
+              setParked(false);
+            }}
+            bottomInset={timelineHeight}
+            recenter={recenter}
+            flyTo={flyTo}
+            focus={focus}
+            hotspot={inPlans ? null : guidance.hotspot}
+            onHotspot={() => setCard({ kind: 'hotspot' })}
+            previewRadiusM={previewRadius}
+            onCity={() => setRadius(maxM)}
+            pinned={point !== null}
+            onSetPoint={(p) => {
+              setPoint(p);
+              clearCards();
+            }}
+            lit={on('atlas') ? atlas.lit : null}
+            cellRadiusM={atlas.cellRadiusM}
+          />
+        </main>
 
-      <div className="hud-top">
-        <button
-          type="button"
-          className={`counter${liveOnly ? ' is-on' : ''}`}
-          aria-pressed={liveOnly}
-          aria-label={t('counter.label', { count: liveCount })}
-          onClick={toggleLive}
-        >
-          <span className={`counter__dot${liveCount ? ' has-live' : ''}`} aria-hidden />
-          {loading && loaded.events.length === 0 ? '…' : liveCount}
-        </button>
-        <button
-          type="button"
-          className="map-btn"
-          data-on={shortcut.on}
-          aria-pressed={shortcut.on}
-          aria-label={t('shortcut.label', { name: shortcutName })}
-          {...shortcutPress}
-        >
-          <Glyph id={shortcutCategory ? shortcutCategory.glyph : 'family'} size={20} />
-        </button>
-        <button
-          type="button"
-          className="map-btn"
-          data-on={inPlans}
-          aria-pressed={inPlans}
-          aria-label={t('view.label', { name: viewName(inPlans ? planView.view : planView.last) })}
-          {...viewPress}
-        >
-          <Icon name={VIEW_ICON[inPlans ? planView.view : planView.last]} filled={inPlans} />
-        </button>
-        <button
-          type="button"
-          className="map-btn"
-          data-on={face === 'host'}
-          aria-pressed={face === 'host'}
-          aria-label={t(face === 'host' ? 'face.find' : 'face.host')}
-          onClick={() => {
-            clearCards();
-            setView('map');
-            setFace(face === 'host' ? 'find' : 'host');
-          }}
-        >
-          <Icon name="pencil" />
-        </button>
-        {error && (
-          <span className="hud-error" role="status">
-            {t('summary.error')}
-          </span>
-        )}
-        <span className="hud-top__end">
-          <MapAddButton onClick={() => setAddChoice(true)} />
+        <div className="hud-top">
           <button
             type="button"
-            className={`map-btn${filtered ? ' has-active' : ''}`}
-            aria-label={t('settings.open')}
-            aria-haspopup="dialog"
-            onClick={() => setSettingsOpen(true)}
+            className={`counter${liveOnly ? ' is-on' : ''}`}
+            aria-pressed={liveOnly}
+            aria-label={t('counter.label', { count: liveCount })}
+            onClick={toggleLive}
           >
-            <Icon name="sliders" />
-            {filtered && <span className="map-btn__badge" aria-hidden />}
+            <span className={`counter__dot${liveCount ? ' has-live' : ''}`} aria-hidden />
+            {loading && loaded.events.length === 0 ? '…' : liveCount}
           </button>
-          {on('dice') && (
-            <button type="button" className="map-btn" aria-label={t('dice.roll')} {...dicePress}>
-              <Icon name="dice" />
-            </button>
+          <button
+            type="button"
+            className="map-btn"
+            data-on={shortcut.on}
+            aria-pressed={shortcut.on}
+            aria-label={t('shortcut.label', { name: shortcutName })}
+            {...shortcutPress}
+          >
+            <Glyph id={shortcutCategory ? shortcutCategory.glyph : 'family'} size={20} />
+          </button>
+          <button
+            type="button"
+            className="map-btn"
+            data-on={inPlans}
+            aria-pressed={inPlans}
+            aria-label={t('view.label', {
+              name: viewName(inPlans ? planView.view : planView.last),
+            })}
+            {...viewPress}
+          >
+            <Icon name={VIEW_ICON[inPlans ? planView.view : planView.last]} filled={inPlans} />
+          </button>
+          <button
+            type="button"
+            className="map-btn"
+            data-on={face === 'host'}
+            aria-pressed={face === 'host'}
+            aria-label={t(face === 'host' ? 'face.find' : 'face.host')}
+            onClick={() => {
+              clearCards();
+              setView('map');
+              setFace(face === 'host' ? 'find' : 'host');
+            }}
+          >
+            <Icon name="pencil" />
+          </button>
+          {error && (
+            <span className="hud-error" role="status">
+              {t('summary.error')}
+            </span>
           )}
-        </span>
-      </div>
-      {grid === 'shortcut' && (
-        <PickGrid
-          label={t('shortcut.pick')}
-          options={shortcutOptions}
-          current={shortcut.id}
-          onPick={(id) => {
-            shortcut.choose(id);
-            setGrid(null);
-          }}
-          onClose={closeGrid}
-        />
-      )}
-      {grid === 'view' && (
-        <PickGrid
-          label={t('view.pick')}
-          options={viewOptions}
-          current={planView.view}
-          onPick={(id) => {
-            planView.choose(id as PlanView);
-            setParked(false);
-            clearCards();
-            setGrid(null);
-          }}
-          onClose={closeGrid}
-        />
-      )}
-      {grid === 'dice' && (
-        <PickGrid
-          label={t('dice.pick')}
-          options={diceOptions}
-          onPick={(id) => {
-            setGrid(null);
-            roll(id);
-          }}
-          onClose={closeGrid}
-        />
-      )}
-      {toast && (
-        <div className="toast toast--icon" role="status" style={{ bottom: timelineHeight + 12 }}>
-          <Icon name="none" size={20} />
-          {toast}
-        </div>
-      )}
-      {notice && !detailId && (
-        <button
-          type="button"
-          className="update-notice"
-          onClick={() => {
-            setNotice(null);
-            openDetail(notice.id);
-          }}
-        >
-          <span className="badge badge--news" aria-hidden>
-            !
-          </span>
-          <span className="update-notice__text">
-            <strong>
-              {notice.news.posts[0]
-                ? `${t(`organiser.kind.${notice.news.posts[0].kind}`)}: ${notice.news.title}`
-                : notice.news.title}
-            </strong>
-            <span>{notice.news.posts[0]?.body ?? t('updates.changed')}</span>
-          </span>
-        </button>
-      )}
-
-      {banner && (
-        <div className="banner" role="status">
-          <span>{banner}</span>
-          <span className="banner__actions">
-            {location.status !== 'outside' && (
-              <button type="button" onClick={location.retry}>
-                {t('location.useMine')}
-              </button>
-            )}
+          <span className="hud-top__end">
+            <MapAddButton onClick={() => setAddChoice(true)} />
             <button
               type="button"
-              onClick={() => {
-                setBannerDismissed(true);
-                storage.set('locationNoticeDismissed', '1');
-              }}
+              className={`map-btn${filtered ? ' has-active' : ''}`}
+              aria-label={t('settings.open')}
+              aria-haspopup="dialog"
+              onClick={() => setSettingsOpen(true)}
             >
-              {t('location.dismiss')}
+              <Icon name="sliders" />
+              {filtered && <span className="map-btn__badge" aria-hidden />}
             </button>
+            {on('dice') && (
+              <button type="button" className="map-btn" aria-label={t('dice.roll')} {...dicePress}>
+                <Icon name="dice" />
+              </button>
+            )}
           </span>
         </div>
-      )}
-
-      <ReachRail radiusM={radius} onChange={setRadius} onPreview={setPreviewRadius} />
-      <div className="rail-buttons">
-        <button
-          type="button"
-          className="map-btn"
-          onClick={locate}
-          aria-label={t(point ? 'point.back' : 'header.locate')}
-          data-status={location.status}
-          data-pinned={point !== null}
-        >
-          <Icon name="locate" />
-        </button>
-        <button
-          type="button"
-          className="map-btn"
-          aria-label={t(view === 'list' ? 'view.toMap' : 'view.listSearch')}
-          aria-pressed={view === 'list'}
-          onClick={() => {
-            clearCards();
-            if (view === 'list') {
-              setView('map');
-              setFollowedOpen(false);
-            } else if (parked) {
-              // The list a row was opened from: back to it as it was.
-              setView('list');
-            } else {
-              setFollowedOpen(false);
-              setView('list');
-              setSearchFocus((n) => n + 1);
-            }
-            setParked(false);
-          }}
-        >
-          <Icon name={view === 'list' ? 'map' : 'listSearch'} />
-        </button>
-      </div>
-
-      {face === 'host' && view === 'map' && !card && (
-        <>
-          <div className="list-scrim" aria-hidden onClick={() => setFace('find')} />
-          <section className="list-overlay" aria-label={t('hosting.title')}>
-            <HostingFace
-              // Read again when a form or screen closes, so what was just added shows.
-              key={route ? 'under' : 'top'}
-              showGroups={on('groups')}
-              onChain={
-                on('chains')
-                  ? (id) => {
-                      setFace('find');
-                      openChain(id);
-                    }
-                  : undefined
-              }
-              onAdd={(what) => startAdd(what)}
-              onOpenEvent={openDetail}
-              onShowPlace={(p) => {
-                setFace('find');
-                setFlyTo((f) => ({ point: p, seq: (f?.seq ?? 0) + 1 }));
-              }}
-              onSignIn={() => go({ name: 'about' })}
-            />
-          </section>
-        </>
-      )}
-      {face === 'find' &&
-        view === 'map' &&
-        !card &&
-        !inPlans &&
-        !loading &&
-        !error &&
-        !filtered &&
-        !chain &&
-        mapEvents.length === 0 && (
-          <EmptyArea bottom={timelineHeight} onAdd={() => startAdd('event')} />
-        )}
-      {view === 'list' && <div className="list-scrim" aria-hidden onClick={() => setView('map')} />}
-      {view === 'list' && inPlans && (
-        <section className="list-overlay" aria-label={viewName(planView.view)}>
-          <Agenda
-            events={flagged(mine.events)}
-            gone={mine.gone}
-            now={now}
-            isGoing={plans.isGoing}
-            isInvited={invitations.has}
-            onSelect={openDetail}
-            onUnsave={plans.toggle}
-            onRemoveGone={() => plans.remove(mine.gone)}
-            onPlan={on('queue') ? setQueueDay : undefined}
+        {grid === 'shortcut' && (
+          <PickGrid
+            label={t('shortcut.pick')}
+            options={shortcutOptions}
+            current={shortcut.id}
+            onPick={(id) => {
+              shortcut.choose(id);
+              setGrid(null);
+            }}
+            onClose={closeGrid}
           />
-        </section>
-      )}
-      {view === 'list' && !inPlans && followedOpen && (
-        <section className="list-overlay" aria-label={t('follow.title')}>
-          <FollowedScreen onClose={() => setFollowedOpen(false)} />
-        </section>
-      )}
-      {(view === 'list' || parked) && !inPlans && !followedOpen && (
-        <section
-          className={`list-overlay${view === 'list' ? '' : ' is-parked'}`}
-          aria-label={t('view.list')}
-          aria-hidden={view !== 'list'}
-        >
-          <SearchPanel
-            key={searchFocus}
-            center={searchCenter}
-            now={now}
-            autoFocus={searchFocus > 0}
-            onFollowed={on('follows') ? () => setFollowedOpen(true) : undefined}
-            onOpen={openHit}
+        )}
+        {grid === 'view' && (
+          <PickGrid
+            label={t('view.pick')}
+            options={viewOptions}
+            current={planView.view}
+            onPick={(id) => {
+              planView.choose(id as PlanView);
+              setParked(false);
+              clearCards();
+              setGrid(null);
+            }}
+            onClose={closeGrid}
+          />
+        )}
+        {grid === 'dice' && (
+          <PickGrid
+            label={t('dice.pick')}
+            options={diceOptions}
+            onPick={(id) => {
+              setGrid(null);
+              roll(id);
+            }}
+            onClose={closeGrid}
+          />
+        )}
+        {toast && (
+          <div className="toast toast--icon" role="status" style={{ bottom: timelineHeight + 12 }}>
+            <Icon name="none" size={20} />
+            {toast}
+          </div>
+        )}
+        {notice && !detailId && (
+          <button
+            type="button"
+            className="update-notice"
+            onClick={() => {
+              setNotice(null);
+              openDetail(notice.id);
+            }}
           >
-            {on('follows') && <FollowedGroup matches={followMatches} now={now} onOpen={openHit} />}
-            <ListView
-              events={events}
-              now={now}
-              radiusM={radius}
-              nextRadiusM={nextRadius}
-              around={around}
-              guidance={guidance}
-              filtered={filtered}
-              byDay={stepped}
-              dayFrom={stepped && day !== null ? starts[day]! : now}
-              // A row returns to the map with its pin selected and in view; the list waits
-              // behind the card's back arrow.
-              onSelect={(id) => {
-                showOnMap(id);
-                const ev = all.find((e) => e.id === id);
-                if (ev) setFocus((f) => ({ point: ev.point, seq: (f?.seq ?? 0) + 1 }));
-              }}
-              onExpand={setRadius}
-              onClearFilters={filters.clear}
-              goal={goal}
-              onAdd={() => setAddChoice(true)}
-            />
-          </SearchPanel>
-        </section>
-      )}
+            <span className="badge badge--news" aria-hidden>
+              !
+            </span>
+            <span className="update-notice__text">
+              <strong>
+                {notice.news.posts[0]
+                  ? `${t(`organiser.kind.${notice.news.posts[0].kind}`)}: ${notice.news.title}`
+                  : notice.news.title}
+              </strong>
+              <span>{notice.news.posts[0]?.body ?? t('updates.changed')}</span>
+            </span>
+          </button>
+        )}
 
-      <div className="sheet" style={{ bottom: timelineHeight }}>
-        {view === 'map' && selected ? (
-          <div className="sheet__card">
-            <EventCard
-              ev={selected}
-              now={now}
-              followed={followedIds.has(selected.id)}
-              party={
-                isPrivate(selected)
-                  ? null
-                  : partyAt(allPlaces, pinTime, selected.point, searchCenter)
-              }
-              onBack={
-                parked
-                  ? () => {
-                      clearCards();
-                      setParked(false);
-                      setView('list');
-                    }
-                  : undefined
-              }
-              onClose={() => {
-                clearCards();
-                setParked(false);
-              }}
-              onDetails={() => openDetail(selected.id)}
-              onGo={() => goThere(selected.id)}
-              onChain={on('chains') ? openChain : undefined}
-              onAgain={
-                hosted.has(selected.id)
-                  ? () => go({ name: 'add', again: hosted.get(selected.id)! })
-                  : undefined
-              }
-            />
-          </div>
-        ) : view === 'map' && openPlace ? (
-          <div className="sheet__card">
-            <OpenPlaceCard
-              place={openPlace}
-              now={pinTime}
-              timeZone={region.timezone}
-              onClose={clearCards}
-              onEdit={() => setPlaceEdit(needsSignIn ? 'signIn' : 'edit')}
-              onStillOpen={() =>
-                needsSignIn
-                  ? setPlaceEdit('signIn')
-                  : void changePlace(openPlace.id, { closed: false }).catch(console.error)
-              }
-              deals={dealsByPlace.get(openPlace.id)}
-              onAddDeal={
-                on('deals')
-                  ? () => (needsSignIn ? setPlaceEdit('signIn') : setDealPlace(openPlace.id))
-                  : undefined
-              }
-              onPrivateEvent={() => {
-                setEventPlace({
-                  id: openPlace.id,
-                  name: openPlace.name,
-                  address: openPlace.address,
-                  point: openPlace.point,
-                });
-                startAdd('event', openPlace.id);
-              }}
-            />
-          </div>
-        ) : view === 'map' && unknownPlace ? (
-          <div className="sheet__card">
-            <UnknownPlaceCard
-              place={unknownPlace}
-              onClose={clearCards}
-              onAddHours={() => {
-                setPlaceFix(unknownPlace);
-                go({ name: 'addPlace' });
-              }}
-            />
-          </div>
-        ) : view === 'map' && placeEvents.length > 0 ? (
-          <div className="sheet__card">
-            <PlaceCard events={placeEvents} now={now} onSelect={openDetail} onClose={clearCards} />
-          </div>
-        ) : view === 'map' && hotspotOpen && guidance.hotspot ? (
-          <div className="sheet__card">
-            <GuidanceCard
-              guidance={guidance}
-              radiusM={radius}
-              mode="hotspot"
-              filtered={filtered}
-              fallbackRadiusM={null}
-              onExpand={(r) => {
-                setRadius(r);
-                clearCards();
-              }}
-              onClearFilters={filters.clear}
-              onClose={clearCards}
-            />
-          </div>
-        ) : view === 'map' && chain ? (
-          <div className="sheet__card">
-            <ChainPanel
-              chain={chain}
-              now={now}
-              timeZone={region.timezone}
-              from={location.position ?? null}
-              onOpenEvent={openDetail}
-              onQueue={on('queue') ? setQueueDay : undefined}
-              onClose={() => setChain(null)}
-            />
-          </div>
-        ) : (
-          inPlans &&
-          view === 'map' &&
-          !mine.loading &&
-          mineOnMap.length === 0 && (
-            <div className="sheet__card plan-empty" role="status">
-              <Icon name={VIEW_ICON[planView.view]} />
-              <p>{myIds.length === 0 ? t('agenda.empty') : t('agenda.noneNow')}</p>
-              {myIds.length > 0 && (
-                <button type="button" className="btn" onClick={() => setView('list')}>
-                  {t('agenda.openList')}
+        {banner && (
+          <div className="banner" role="status">
+            <span>{banner}</span>
+            <span className="banner__actions">
+              {location.status !== 'outside' && (
+                <button type="button" onClick={location.retry}>
+                  {t('location.useMine')}
                 </button>
               )}
-            </div>
-          )
-        )}
-      </div>
-
-      <div className="timeline-bar" ref={timeline}>
-        <TimeLine
-          window={filters.window}
-          onWindow={(id) => {
-            filters.setWindow(id);
-            // A step of the old range means nothing on the new one.
-            setDay(null);
-            setAt(null);
-            setLiveOnly(false);
-            clearCards();
-          }}
-          now={now}
-          timeZone={region.timezone}
-          at={at}
-          onAt={(v) => {
-            setAt(v);
-            setAtBack(v !== null && v.getTime() < Date.now());
-            if (v) setLiveOnly(false);
-          }}
-          day={day}
-          onDay={(d) => {
-            setDay(d);
-            if (d !== null) setLiveOnly(false);
-          }}
-          events={future ? overview.events : loaded.events}
-          backMs={backMs}
-          past={pastShown}
-        />
-      </div>
-
-      {settingsOpen && (
-        <SettingsSheet
-          filters={filters}
-          count={events.length}
-          loading={loading}
-          onClose={() => setSettingsOpen(false)}
-          onAbout={() => {
-            setSettingsOpen(false);
-            go({ name: 'about' });
-          }}
-        />
-      )}
-      {detailId && (
-        <EventDetail
-          ev={detail.ev && withFlag(detail.ev, myReports)}
-          loading={detail.loading}
-          now={now}
-          saved={myList.some((e) => e.id === detailId && e.on)}
-          onToggleSave={() => plans.toggle(detailId)}
-          onClose={close}
-          onReported={addMyReport}
-          onGo={() => goThere(detailId)}
-          loadCredit={loadCredit}
-          loadNearby={loadNearby}
-          onOpenEvent={(id) => go({ name: 'event', id }, true)}
-          party={
-            detail.ev && !isPrivate(detail.ev)
-              ? partyAt(allPlaces, now, detail.ev.point, searchCenter)
-              : null
-          }
-          center={searchCenter}
-          onChanged={() => {
-            setDetailVersion((v) => v + 1);
-            void refreshPrivate(searchCenter).catch(() => {});
-          }}
-        />
-      )}
-      {route?.name === 'contact' && <ContactLinkSheet token={route.token} onClose={close} />}
-      {route?.name === 'group' && <GroupJoinSheet token={route.token} onClose={close} />}
-      {goId && (
-        <GoThere
-          key={goId}
-          ev={detail.ev && withFlag(detail.ev, myReports)}
-          now={clock}
-          refresh={(id, from) => repo.byId(id, from)}
-          onArrive={(id, point) => {
-            if (on('atlas')) atlas.arrive(id, point);
-            countEvent(id, 'arrival');
-          }}
-          onClose={close}
-        />
-      )}
-      {dealPlace && <AddDealSheet placeId={dealPlace} onClose={() => setDealPlace(null)} />}
-      {welcome && <Welcome onDone={() => setWelcome(false)} />}
-      {offer && idle && !on(offer) && (
-        <FeatureOffer feature={offer} onClose={() => setOffer(null)} />
-      )}
-      {route?.name === 'add' && (
-        <AddEvent
-          key={route.again ?? route.place ?? 'new'}
-          privateOffered={on('groups')}
-          again={route.again ?? null}
-          place={
-            route.place
-              ? ((eventPlace?.id === route.place ? eventPlace : null) ??
-                allPlaces.find((p) => p.id === route.place) ??
-                null)
-              : null
-          }
-          here={here}
-          onClose={close}
-          onOpenEvent={(id) => go({ name: 'event', id }, true)}
-          onOpenAccount={() => go({ name: 'about' }, true)}
-        />
-      )}
-      {route?.name === 'addPlace' && (
-        <AddPlace
-          here={here}
-          fix={placeFix}
-          onClose={() => {
-            setPlaceFix(null);
-            close();
-          }}
-          onShow={(id, point) => {
-            setPlaceFix(null);
-            close();
-            setCard({ kind: 'place', id });
-            setFocus((f) => ({ point, seq: (f?.seq ?? 0) + 1 }));
-          }}
-        />
-      )}
-      {route?.name === 'moderate' && <Moderation onClose={close} />}
-      {route?.name === 'about' && (
-        <About
-          atlas={atlas}
-          onClose={close}
-          onModerate={() => go({ name: 'moderate' }, true)}
-          onOpenEvent={(id) => go({ name: 'event', id }, true)}
-          onAddAgain={(again) => go({ name: 'add', again }, true)}
-          onWelcome={() => {
-            close();
-            setWelcome(true);
-          }}
-          showGroups={on('groups')}
-        />
-      )}
-      {addChoice && (
-        <Sheet title={t('addChoice.title')} onClose={() => setAddChoice(false)}>
-          <div className="choices">
-            <button type="button" className="choice" onClick={() => startAdd('event')}>
-              {t('addChoice.event')}
-              <span>{t('addChoice.eventHint')}</span>
-            </button>
-            <button type="button" className="choice" onClick={() => startAdd('place')}>
-              {t('addChoice.place')}
-              <span>{t('addChoice.placeHint')}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setBannerDismissed(true);
+                  storage.set('locationNoticeDismissed', '1');
+                }}
+              >
+                {t('location.dismiss')}
+              </button>
+            </span>
           </div>
-        </Sheet>
-      )}
-      {addGate && (
-        <SignInSheet
-          forAdd={addGate.what === 'event'}
-          onClose={() => setAddGate(null)}
-          onSignedIn={() => {
-            go(
-              addGate.what === 'place'
-                ? { name: 'addPlace' }
-                : { name: 'add', ...(addGate.at && { place: addGate.at }) },
-            );
-            setAddGate(null);
-          }}
-        />
-      )}
-      {placeEdit === 'signIn' && (
-        <SignInSheet onClose={() => setPlaceEdit(null)} onSignedIn={() => setPlaceEdit('edit')} />
-      )}
-      {placeEdit === 'edit' && openPlace && (
-        <PlaceEdit
-          place={openPlace}
-          now={pinTime}
-          timeZone={region.timezone}
-          onClose={() => setPlaceEdit(null)}
-        />
-      )}
-      {queueDay && (
-        <EveningQueue
-          day={formatRelativeDay(
-            // The day's first event, or now when it's already on.
-            new Date(
-              Math.max(
-                Date.parse(
-                  myDays.days.find((d) => d.day === queueDay)?.events[0]?.startAt ??
-                    `${queueDay}T12:00:00Z`,
-                ),
-                now.getTime(),
-              ),
-            ).toISOString(),
-            now,
-            region.timezone,
-            lang,
+        )}
+
+        <ReachRail radiusM={radius} onChange={setRadius} onPreview={setPreviewRadius} />
+        <div className="rail-buttons">
+          <button
+            type="button"
+            className="map-btn"
+            onClick={locate}
+            aria-label={t(point ? 'point.back' : 'header.locate')}
+            data-status={location.status}
+            data-pinned={point !== null}
+          >
+            <Icon name="locate" />
+          </button>
+          <button
+            type="button"
+            className="map-btn"
+            aria-label={t(view === 'list' ? 'view.toMap' : 'view.listSearch')}
+            aria-pressed={view === 'list'}
+            onClick={() => {
+              clearCards();
+              if (view === 'list') {
+                setView('map');
+                setFollowedOpen(false);
+              } else if (parked) {
+                // The list a row was opened from: back to it as it was.
+                setView('list');
+              } else {
+                setFollowedOpen(false);
+                setView('list');
+                setSearchFocus((n) => n + 1);
+              }
+              setParked(false);
+            }}
+          >
+            <Icon name={view === 'list' ? 'map' : 'listSearch'} />
+          </button>
+        </div>
+
+        {face === 'host' && view === 'map' && !card && (
+          <>
+            <div className="list-scrim" aria-hidden onClick={() => setFace('find')} />
+            <section className="list-overlay" aria-label={t('hosting.title')}>
+              <HostingFace
+                // Read again when a form or screen closes, so what was just added shows.
+                key={route ? 'under' : 'top'}
+                showGroups={on('groups')}
+                onChain={
+                  on('chains')
+                    ? (id) => {
+                        setFace('find');
+                        openChain(id);
+                      }
+                    : undefined
+                }
+                onAdd={(what) => startAdd(what)}
+                onOpenEvent={openDetail}
+                onShowPlace={(p) => {
+                  setFace('find');
+                  setFlyTo((f) => ({ point: p, seq: (f?.seq ?? 0) + 1 }));
+                }}
+                onSignIn={() => go({ name: 'about' })}
+              />
+            </section>
+          </>
+        )}
+        {face === 'find' &&
+          view === 'map' &&
+          !card &&
+          !inPlans &&
+          !loading &&
+          !error &&
+          !filtered &&
+          !chain &&
+          mapEvents.length === 0 && (
+            <EmptyArea bottom={timelineHeight} onAdd={() => startAdd('event')} />
           )}
-          events={myDays.days.find((d) => d.day === queueDay)?.events ?? []}
-          onOpen={(id) => {
-            setQueueDay(null);
-            openDetail(id);
-          }}
-          onClose={() => setQueueDay(null)}
-        />
-      )}
-      {needsTerms && <TermsSheet />}
-    </div>
+        {view === 'list' && (
+          <div className="list-scrim" aria-hidden onClick={() => setView('map')} />
+        )}
+        {view === 'list' && inPlans && (
+          <section className="list-overlay" aria-label={viewName(planView.view)}>
+            <Agenda
+              events={flagged(mine.events)}
+              gone={mine.gone}
+              now={now}
+              isGoing={plans.isGoing}
+              isInvited={invitations.has}
+              onSelect={openDetail}
+              onUnsave={plans.toggle}
+              onRemoveGone={() => plans.remove(mine.gone)}
+              onPlan={on('queue') ? setQueueDay : undefined}
+            />
+          </section>
+        )}
+        {view === 'list' && !inPlans && followedOpen && (
+          <section className="list-overlay" aria-label={t('follow.title')}>
+            <FollowedScreen onClose={() => setFollowedOpen(false)} />
+          </section>
+        )}
+        {(view === 'list' || parked) && !inPlans && !followedOpen && (
+          <section
+            className={`list-overlay${view === 'list' ? '' : ' is-parked'}`}
+            aria-label={t('view.list')}
+            aria-hidden={view !== 'list'}
+          >
+            <SearchPanel
+              key={searchFocus}
+              center={searchCenter}
+              now={now}
+              autoFocus={searchFocus > 0}
+              onFollowed={on('follows') ? () => setFollowedOpen(true) : undefined}
+              onOpen={openHit}
+            >
+              {on('follows') && (
+                <FollowedGroup matches={followMatches} now={now} onOpen={openHit} />
+              )}
+              <ListView
+                events={events}
+                now={now}
+                radiusM={radius}
+                nextRadiusM={nextRadius}
+                around={around}
+                guidance={guidance}
+                filtered={filtered}
+                byDay={stepped}
+                dayFrom={stepped && day !== null ? starts[day]! : now}
+                // A row returns to the map with its pin selected and in view; the list waits
+                // behind the card's back arrow.
+                onSelect={(id) => {
+                  showOnMap(id);
+                  const ev = all.find((e) => e.id === id);
+                  if (ev) setFocus((f) => ({ point: ev.point, seq: (f?.seq ?? 0) + 1 }));
+                }}
+                onExpand={setRadius}
+                onClearFilters={filters.clear}
+                goal={goal}
+                onAdd={() => setAddChoice(true)}
+              />
+            </SearchPanel>
+          </section>
+        )}
+
+        <div className="sheet" style={{ bottom: timelineHeight }}>
+          {view === 'map' && selected ? (
+            <div className="sheet__card">
+              <EventCard
+                ev={selected}
+                now={now}
+                followed={followedIds.has(selected.id)}
+                party={
+                  isPrivate(selected)
+                    ? null
+                    : partyAt(allPlaces, pinTime, selected.point, searchCenter)
+                }
+                onBack={
+                  parked
+                    ? () => {
+                        clearCards();
+                        setParked(false);
+                        setView('list');
+                      }
+                    : undefined
+                }
+                onClose={() => {
+                  clearCards();
+                  setParked(false);
+                }}
+                onDetails={() => openDetail(selected.id)}
+                onGo={() => goThere(selected.id)}
+                onChain={on('chains') ? openChain : undefined}
+                onAgain={
+                  hosted.has(selected.id)
+                    ? () => go({ name: 'add', again: hosted.get(selected.id)! })
+                    : undefined
+                }
+              />
+            </div>
+          ) : view === 'map' && openPlace ? (
+            <div className="sheet__card">
+              <OpenPlaceCard
+                place={openPlace}
+                now={pinTime}
+                timeZone={region.timezone}
+                onClose={clearCards}
+                onEdit={() => setPlaceEdit(needsSignIn ? 'signIn' : 'edit')}
+                onStillOpen={() =>
+                  needsSignIn
+                    ? setPlaceEdit('signIn')
+                    : void changePlace(openPlace.id, { closed: false }).catch(console.error)
+                }
+                deals={dealsByPlace.get(openPlace.id)}
+                onAddDeal={
+                  on('deals')
+                    ? () => (needsSignIn ? setPlaceEdit('signIn') : setDealPlace(openPlace.id))
+                    : undefined
+                }
+                onPrivateEvent={() => {
+                  setEventPlace({
+                    id: openPlace.id,
+                    name: openPlace.name,
+                    address: openPlace.address,
+                    point: openPlace.point,
+                  });
+                  startAdd('event', openPlace.id);
+                }}
+              />
+            </div>
+          ) : view === 'map' && unknownPlace ? (
+            <div className="sheet__card">
+              <UnknownPlaceCard
+                place={unknownPlace}
+                onClose={clearCards}
+                onAddHours={() => {
+                  setPlaceFix(unknownPlace);
+                  go({ name: 'addPlace' });
+                }}
+              />
+            </div>
+          ) : view === 'map' && placeEvents.length > 0 ? (
+            <div className="sheet__card">
+              <PlaceCard
+                events={placeEvents}
+                now={now}
+                onSelect={openDetail}
+                onClose={clearCards}
+              />
+            </div>
+          ) : view === 'map' && hotspotOpen && guidance.hotspot ? (
+            <div className="sheet__card">
+              <GuidanceCard
+                guidance={guidance}
+                radiusM={radius}
+                mode="hotspot"
+                filtered={filtered}
+                fallbackRadiusM={null}
+                onExpand={(r) => {
+                  setRadius(r);
+                  clearCards();
+                }}
+                onClearFilters={filters.clear}
+                onClose={clearCards}
+              />
+            </div>
+          ) : view === 'map' && chain ? (
+            <div className="sheet__card">
+              <ChainPanel
+                chain={chain}
+                now={now}
+                timeZone={region.timezone}
+                from={location.position ?? null}
+                onOpenEvent={openDetail}
+                onQueue={on('queue') ? setQueueDay : undefined}
+                onClose={() => setChain(null)}
+              />
+            </div>
+          ) : (
+            inPlans &&
+            view === 'map' &&
+            !mine.loading &&
+            mineOnMap.length === 0 && (
+              <div className="sheet__card plan-empty" role="status">
+                <Icon name={VIEW_ICON[planView.view]} />
+                <p>{myIds.length === 0 ? t('agenda.empty') : t('agenda.noneNow')}</p>
+                {myIds.length > 0 && (
+                  <button type="button" className="btn" onClick={() => setView('list')}>
+                    {t('agenda.openList')}
+                  </button>
+                )}
+              </div>
+            )
+          )}
+        </div>
+
+        <div className="timeline-bar" ref={timeline}>
+          <TimeLine
+            window={filters.window}
+            onWindow={(id) => {
+              filters.setWindow(id);
+              // A step of the old range means nothing on the new one.
+              setDay(null);
+              setAt(null);
+              setLiveOnly(false);
+              clearCards();
+            }}
+            now={now}
+            timeZone={region.timezone}
+            at={at}
+            onAt={(v) => {
+              setAt(v);
+              setAtBack(v !== null && v.getTime() < Date.now());
+              if (v) setLiveOnly(false);
+            }}
+            day={day}
+            onDay={(d) => {
+              setDay(d);
+              if (d !== null) setLiveOnly(false);
+            }}
+            events={future ? overview.events : loaded.events}
+            backMs={backMs}
+            past={pastShown}
+          />
+        </div>
+
+        {settingsOpen && (
+          <SettingsSheet
+            filters={filters}
+            count={events.length}
+            loading={loading}
+            onClose={() => setSettingsOpen(false)}
+            onAbout={() => {
+              setSettingsOpen(false);
+              go({ name: 'about' });
+            }}
+          />
+        )}
+        {detailId && (
+          <EventDetail
+            ev={detail.ev && withFlag(detail.ev, myReports)}
+            loading={detail.loading}
+            now={now}
+            saved={myList.some((e) => e.id === detailId && e.on)}
+            onToggleSave={() => plans.toggle(detailId)}
+            onClose={close}
+            onReported={addMyReport}
+            onGo={() => goThere(detailId)}
+            loadCredit={loadCredit}
+            loadNearby={loadNearby}
+            onOpenEvent={(id) => go({ name: 'event', id }, true)}
+            party={
+              detail.ev && !isPrivate(detail.ev)
+                ? partyAt(allPlaces, now, detail.ev.point, searchCenter)
+                : null
+            }
+            center={searchCenter}
+            onChanged={() => {
+              setDetailVersion((v) => v + 1);
+              void refreshPrivate(searchCenter).catch(() => {});
+            }}
+          />
+        )}
+        {route?.name === 'contact' && <ContactLinkSheet token={route.token} onClose={close} />}
+        {route?.name === 'group' && <GroupJoinSheet token={route.token} onClose={close} />}
+        {goId && (
+          <GoThere
+            key={goId}
+            ev={detail.ev && withFlag(detail.ev, myReports)}
+            now={clock}
+            refresh={(id, from) => repo.byId(id, from)}
+            onArrive={(id, point) => {
+              if (on('atlas')) atlas.arrive(id, point);
+              countEvent(id, 'arrival');
+            }}
+            onClose={close}
+          />
+        )}
+        {dealPlace && <AddDealSheet placeId={dealPlace} onClose={() => setDealPlace(null)} />}
+        {welcome && <Welcome onDone={() => setWelcome(false)} />}
+        {offer && idle && !on(offer) && (
+          <FeatureOffer feature={offer} onClose={() => setOffer(null)} />
+        )}
+        {route?.name === 'add' && (
+          <AddEvent
+            key={route.again ?? route.place ?? 'new'}
+            privateOffered={on('groups')}
+            again={route.again ?? null}
+            place={
+              route.place
+                ? ((eventPlace?.id === route.place ? eventPlace : null) ??
+                  allPlaces.find((p) => p.id === route.place) ??
+                  null)
+                : null
+            }
+            here={here}
+            onClose={close}
+            onOpenEvent={(id) => go({ name: 'event', id }, true)}
+            onOpenAccount={() => go({ name: 'about' }, true)}
+          />
+        )}
+        {route?.name === 'addPlace' && (
+          <AddPlace
+            here={here}
+            fix={placeFix}
+            onClose={() => {
+              setPlaceFix(null);
+              close();
+            }}
+            onShow={(id, point) => {
+              setPlaceFix(null);
+              close();
+              setCard({ kind: 'place', id });
+              setFocus((f) => ({ point, seq: (f?.seq ?? 0) + 1 }));
+            }}
+          />
+        )}
+        {route?.name === 'moderate' && <Moderation onClose={close} />}
+        {route?.name === 'about' && (
+          <About
+            atlas={atlas}
+            onClose={close}
+            onModerate={() => go({ name: 'moderate' }, true)}
+            onOpenEvent={(id) => go({ name: 'event', id }, true)}
+            onAddAgain={(again) => go({ name: 'add', again }, true)}
+            onWelcome={() => {
+              close();
+              setWelcome(true);
+            }}
+            showGroups={on('groups')}
+          />
+        )}
+        {addChoice && (
+          <Sheet title={t('addChoice.title')} onClose={() => setAddChoice(false)}>
+            <div className="choices">
+              <button type="button" className="choice" onClick={() => startAdd('event')}>
+                {t('addChoice.event')}
+                <span>{t('addChoice.eventHint')}</span>
+              </button>
+              <button type="button" className="choice" onClick={() => startAdd('place')}>
+                {t('addChoice.place')}
+                <span>{t('addChoice.placeHint')}</span>
+              </button>
+            </div>
+          </Sheet>
+        )}
+        {addGate && (
+          <SignInSheet
+            forAdd={addGate.what === 'event'}
+            onClose={() => setAddGate(null)}
+            onSignedIn={() => {
+              go(
+                addGate.what === 'place'
+                  ? { name: 'addPlace' }
+                  : { name: 'add', ...(addGate.at && { place: addGate.at }) },
+              );
+              setAddGate(null);
+            }}
+          />
+        )}
+        {placeEdit === 'signIn' && (
+          <SignInSheet onClose={() => setPlaceEdit(null)} onSignedIn={() => setPlaceEdit('edit')} />
+        )}
+        {placeEdit === 'edit' && openPlace && (
+          <PlaceEdit
+            place={openPlace}
+            now={pinTime}
+            timeZone={region.timezone}
+            onClose={() => setPlaceEdit(null)}
+          />
+        )}
+        {queueDay && (
+          <EveningQueue
+            day={formatRelativeDay(
+              // The day's first event, or now when it's already on.
+              new Date(
+                Math.max(
+                  Date.parse(
+                    myDays.days.find((d) => d.day === queueDay)?.events[0]?.startAt ??
+                      `${queueDay}T12:00:00Z`,
+                  ),
+                  now.getTime(),
+                ),
+              ).toISOString(),
+              now,
+              region.timezone,
+              lang,
+            )}
+            events={myDays.days.find((d) => d.day === queueDay)?.events ?? []}
+            onOpen={(id) => {
+              setQueueDay(null);
+              openDetail(id);
+            }}
+            onClose={() => setQueueDay(null)}
+          />
+        )}
+        {needsTerms && <TermsSheet />}
+      </div>
+    </SeatsContext.Provider>
   );
 }

@@ -1172,4 +1172,18 @@ export const pl: Record<MessageKey, string> = {
   'chains.stops':
     '{count, plural, one {# przystanek} few {# przystanki} many {# przystanków} other {# przystanku}}',
   'error.too_many_chains': 'Masz już najwięcej szlaków, ile może mieć konto. Najpierw usuń jeden.',
+  'seats.title': 'Ostatnie miejsca dziś',
+  'seats.hint':
+    'Wolne miejsca i cena przy wejściu widać na liście i na pinezce, aż się skończą albo wydarzenie się skończy.',
+  'seats.count': 'Wolne miejsca',
+  'seats.price': 'Cena przy wejściu (opcjonalnie)',
+  'seats.save': 'Udostępnij miejsca',
+  'seats.end': 'Brak wolnych miejsc',
+  'seats.left':
+    '{count, plural, one {# wolne miejsce} few {# wolne miejsca} many {# wolnych miejsc} other {# wolnego miejsca}} {price}',
+  'seats.leftOnly':
+    '{count, plural, one {# wolne miejsce dziś} few {# wolne miejsca dziś} many {# wolnych miejsc dziś} other {# wolnego miejsca dziś}}',
+  'seats.leftDoor':
+    '{count, plural, one {# wolne miejsce dziś} few {# wolne miejsca dziś} many {# wolnych miejsc dziś} other {# wolnego miejsca dziś}} · wejście {price}',
+  'error.not_tonight': 'Miejsca można udostępnić tylko w dniu wydarzenia, do jego końca.',
 };

@@ -1132,6 +1132,18 @@ export const en = {
   'chains.none': 'No chains yet. Link your events and places into one evening.',
   'chains.stops': '{count, plural, one {# stop} other {# stops}}',
   'error.too_many_chains': 'You have as many chains as an account can hold. Take one down first.',
+  'seats.title': 'Last seats tonight',
+  'seats.hint':
+    'Seats left and the door price show on the list and the pin until they run out or the event ends.',
+  'seats.count': 'Seats left',
+  'seats.price': 'Door price (optional)',
+  'seats.save': 'Release the seats',
+  'seats.end': 'No seats left',
+  'seats.left': '{count, plural, one {# seat left} other {# seats left}} {price}',
+  'seats.leftOnly': '{count, plural, one {# seat left tonight} other {# seats left tonight}}',
+  'seats.leftDoor':
+    '{count, plural, one {# seat left tonight} other {# seats left tonight}} · door {price}',
+  'error.not_tonight': 'Seats can be released only on the day, until the event ends.',
 } as const;
 
 export type MessageKey = keyof typeof en;
