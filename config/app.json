@@ -360,6 +360,11 @@
     "endedNearbyMax": 5,
     "endedLabel": { "pl": "Zakończone", "en": "Ended" }
   },
+  "labels": {
+    "order": ["free", "family", "age", "length", "stepFree", "pets"],
+    "maxOnRow": 3,
+    "maxLengthHours": 6
+  },
   "repeatVisit": { "withinHours": 4, "laterMinutes": 60 },
   "deals": { "maxPerPlace": 5, "labelMaxChars": 40, "aheadDays": 7, "maxPerArea": 2000 },
   "yesterday": { "hours": 24 },

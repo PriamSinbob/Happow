@@ -4780,3 +4780,25 @@ a.row {
   margin-left: auto;
   white-space: nowrap;
 }
+
+/* Quick-view labels (PLAN.md step 9): small wordless marks on rows and cards. */
+.quick-labels {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+/* Never squeezed by the venue text beside it (the meta line's spans shrink and clip). */
+.tt-row__meta .quick-labels {
+  flex: none;
+  overflow: visible;
+}
+.quick-label {
+  display: inline-flex;
+  align-items: center;
+}
+.quick-label svg {
+  vertical-align: -2px;
+}

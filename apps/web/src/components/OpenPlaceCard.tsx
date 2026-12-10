@@ -1,6 +1,6 @@
 import { walkingMinutes } from '@happow/core';
 import { config } from '../config';
-import { formatDistance, formatTime, navigationUrl } from '../format';
+import { formatDistance, formatDuration, formatTime, navigationUrl } from '../format';
 import { useI18n } from '../i18n';
 import type { OpenPlace } from '../places';
 import type { UnknownSpot } from './MapView';
@@ -10,13 +10,6 @@ import { DealLines } from './Deals';
 import { Glyph, Icon } from './Icons';
 
 const { walkingSpeedMPerMin, places } = config.app;
-
-/** "2 h 10 min" / "45 min": numerals and units, the same in every language. */
-function duration(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return h ? (m ? `${h} h ${m} min` : `${h} h`) : `${m} min`;
-}
 
 /**
  * "Private party · until 23:00": said wherever the place shows (its own card, and the card of an
@@ -111,7 +104,7 @@ export function OpenPlaceCard({
               <span
                 className={`open-place__left${left <= places.closingSoonMin ? ' is-soon' : ''}`}
               >
-                {t('place.left', { time: duration(left) })}
+                {t('place.left', { time: formatDuration(left) })}
               </span>
             </>
           )}

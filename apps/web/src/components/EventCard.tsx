@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import type { NearbyEvent } from '@happow/core';
-import { categoriesById } from '../config';
 import { useI18n, type MessageKey } from '../i18n';
 import { CategoryIcon, FlagNotice, GoButtons, useEventText } from './EventMeta';
 import { Glyph, Icon } from './Icons';
@@ -9,6 +8,7 @@ import { CardUpdates } from './Posts';
 import { PartyNotice } from './OpenPlaceCard';
 import { InsideBlock } from './Inside';
 import { useFeatures } from '../features';
+import { isFamily, QuickLabels } from './Labels';
 import type { OpenPlace } from '../places';
 import { en as RULE_KEYS } from '../i18n/en';
 
@@ -36,11 +36,6 @@ type RuleFields = Pick<NearbyEvent, 'rules' | 'ageMin' | 'family'> & {
   familyUnconfirmed?: boolean;
 };
 
-/** Family events: marked so, or in a category that is always for families (kids). */
-const isFamily = (ev: RuleFields) =>
-  !!ev.family ||
-  (ev.family === null && !!ev.categoryIds?.some((c) => categoriesById.get(c)?.family === 'yes'));
-
 /** Age limit, family mark and the source's free-text rules, one line each. */
 function ruleItems(
   ev: RuleFields,
@@ -50,7 +45,7 @@ function ruleItems(
   if (ev.ageMin !== null)
     items.push({
       key: 'age',
-      icon: ev.ageMin >= 18 ? <strong>18+</strong> : '•',
+      icon: ev.ageMin >= 18 ? <strong>{ev.ageMin}+</strong> : '•',
       text: ev.ageMin === 0 ? t('rule.allAges') : t('rule.ageMin', { value: String(ev.ageMin) }),
     });
   const family = <Glyph id="family" size={15} />;
@@ -153,6 +148,7 @@ export function EventCard({
         {running && <span className="now-pill">{t('event.now')}</span>}
         {ended && <span className="badge">{t('event.ended')}</span>}
         {when}
+        <QuickLabels ev={ev} only={['free', 'length']} />
         {price && <span className="event-card__price">{price}</span>}
       </p>
       {ev.venue && (
