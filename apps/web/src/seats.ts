@@ -41,7 +41,11 @@ export function useSeats(center: LatLng, now: Date): ReadonlyMap<string, SeatRow
       `/api/seats?lat=${k.lat}&lng=${k.lng}&r=${k.radiusM}${fresh}`,
       fresh ? { cache: 'reload' } : undefined,
     )
-      .then((res) => (res.ok ? (res.json() as Promise<{ seats: SeatRow[] }>) : { seats: [] }))
+      // A failed read keeps what was shown: seats are not taken away by an error.
+      .then((res) => {
+        if (!res.ok) throw new Error(`seats failed: ${res.status}`);
+        return res.json() as Promise<{ seats: SeatRow[] }>;
+      })
       .then(
         ({ seats }) => live && setByEvent(new Map(seats.map((s) => [s.eventId, s]))),
         () => {},

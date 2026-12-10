@@ -195,6 +195,7 @@ export function areaRoutes({ config, db, now }: AreaDeps) {
       lat: key.lat,
       lng: key.lng,
       radius_m: key.radiusM + areaSlackM(key.lat, refresh),
+      p_ahead_hours: config.app.lastSeats.aheadHours,
     });
     return cached(req, JSON.stringify({ seats: rows }), {
       'cache-control': `public, max-age=${config.app.lastSeats.cacheSeconds}`,

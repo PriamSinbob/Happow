@@ -21,7 +21,8 @@ security definer
 set search_path = public
 as $$
 begin
-  if not exists (select 1 from events where id = p_event and visibility = 'public') then
+  if not exists (select 1 from events where id = p_event and visibility = 'public'
+      and not hidden and status <> 'cancelled') then
     raise exception 'unknown event' using errcode = 'P0002';
   end if;
   if event_role(p_user, p_event) is distinct from 'organiser' then
@@ -41,7 +42,10 @@ end;
 $$;
 
 -- The events within radius_m that have seats left now: [{eventId, seats, doorPrice, currency}].
-create function seats_area(lat double precision, lng double precision, radius_m double precision)
+-- Seats count for the night they were set: older than `p_ahead_hours` they no longer show (a
+-- festival's seats are set again each day).
+create function seats_area(lat double precision, lng double precision, radius_m double precision,
+  p_ahead_hours integer default 12)
 returns jsonb
 language sql
 stable
@@ -53,7 +57,8 @@ as $$
   from last_seats s
   join events e on e.id = s.event_id
   where s.seats > 0 and e.end_at > now() and e.status <> 'cancelled'
-    and e.visibility = 'public'
+    and e.visibility = 'public' and not e.hidden
+    and s.updated_at > now() - make_interval(hours => p_ahead_hours)
     and st_dwithin(e.point, st_point(lng, lat)::geography, least(radius_m, 60000));
 $$;
 
@@ -78,7 +83,7 @@ declare
 begin
   foreach f in array array[
     'seats_set(uuid, text, integer, numeric, text, integer)',
-    'seats_area(double precision, double precision, double precision)',
+    'seats_area(double precision, double precision, double precision, integer)',
     'account_export(uuid)', 'account_export_m44(uuid)'
   ] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
