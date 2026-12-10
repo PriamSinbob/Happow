@@ -53,6 +53,7 @@ These are changes in this repository, made when the native app reaches them:
 - **Notifications.** Reminders, followed artists' new dates, organisers' notices, invitations.
 - **Speed.** 60 fps on the reach rail with 500 events; the first pin tap under 3 s.
 - **Offline.** The last area snapshot and the config stay readable without a connection.
+- **Welcome and offers** (PLAN.md step 5, `onboarding` in `GET /api/config`). On a new install: a short welcome, then only the features in `onboarding.on`; count app opens, and once the map is idle offer at most one feature per visit, the first in `onboarding.offers` whose `afterOpens` is reached and that was neither offered nor switched on or off before. Each offer is "Try it" / "Not now" and says every feature has a switch in settings. Offer only features the app has built. An install updated from a version without this keeps everything on and skips the welcome. Kept on the device only, as the web app does (`apps/web/src/features.ts`).
 
 ## What stays here
 

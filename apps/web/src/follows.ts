@@ -169,7 +169,11 @@ function storedMatches(key: string): Stored | null {
  * `follows.matchEveryMinutes`; the last answer is kept for that long, also across reloads.
  * The server keeps no copy of the list.
  */
-export function useFollowMatches(center: LatLng | null): Matches & { loading: boolean } {
+export function useFollowMatches(
+  center: LatLng | null,
+  /** The follows feature's switch (PLAN.md step 5): off, nothing is asked for. */
+  enabled = true,
+): Matches & { loading: boolean } {
   const list = useFollows();
   const key = list
     .map((f) => `${f.norm}|${f.tmAttractionId ?? ''}`)
@@ -181,7 +185,7 @@ export function useFollowMatches(center: LatLng | null): Matches & { loading: bo
   where.current = center;
 
   useEffect(() => {
-    if (!list.length) {
+    if (!list.length || !enabled) {
       setState(EMPTY);
       return;
     }
@@ -219,8 +223,8 @@ export function useFollowMatches(center: LatLng | null): Matches & { loading: bo
       stop = true;
       clearInterval(id);
     };
-    // The list changing (a ♡) asks again; moving the map does not.
-  }, [key]);
+    // The list changing (a ♡) or the switch asks again; moving the map does not.
+  }, [key, enabled]);
   return { ...state, loading };
 }
 

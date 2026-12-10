@@ -54,6 +54,7 @@ import { updates, useUnread, useUpdatesSync, useUpdatesVersion, type News } from
 import { formatRelativeDay } from './format';
 import { useLongPress } from './hooks/useLongPress';
 import { useShortcut } from './hooks/useShortcut';
+import { features, useFeatures } from './features';
 import { useI18n } from './i18n';
 import { About } from './components/About';
 import { Agenda } from './components/Agenda';
@@ -71,6 +72,7 @@ import { Glyph, Icon } from './components/Icons';
 import { ListView } from './components/ListView';
 import { MapAddButton } from './components/AddButton';
 import { EmptyArea, HostingFace } from './components/Hosting';
+import { FeatureOffer, Welcome } from './components/Welcome';
 import { FollowedGroup, FollowedScreen, SearchPanel } from './components/Follow';
 import { useFollowMatches, useFollowSync } from './follows';
 import { MapView } from './components/MapView';
@@ -126,8 +128,13 @@ export function App() {
   const { t, lang } = useI18n();
   const repo = useMemo(createRepository, []);
   const location = useGeolocation(region);
+  // The feature switches (PLAN.md step 5): what is off neither shows nor records.
+  const { on } = useFeatures();
   // The local atlas: on this device only; a "from here" point is never recorded.
-  const atlas = useAtlas(location.status === 'ok' ? location.position : null, location.accuracy);
+  const atlas = useAtlas(
+    on('atlas') && location.status === 'ok' ? location.position : null,
+    location.accuracy,
+  );
   const [radius, setRadius] = useRadius();
   const [previewRadius, setPreviewRadius] = useState<number | null>(null);
   const [view, setView] = useState<View>('map');
@@ -188,7 +195,7 @@ export function App() {
   const [point, setPoint] = useState<LatLng | null>(null);
   const searchCenter = point ?? userCenter;
   // Followed artists: matches on open and hourly; their events get the ★.
-  const followMatches = useFollowMatches(searchCenter);
+  const followMatches = useFollowMatches(searchCenter, on('follows'));
   const followedIds = useMemo(
     () => new Set(followMatches.matches.map((m) => m.id)),
     [followMatches.matches],
@@ -453,6 +460,10 @@ export function App() {
     setFaceState(next);
     storage.set('face', next);
   };
+  // PLAN.md step 5: the switches, the welcome on a new device's first open, and at most one
+  // feature offer per visit, once the map is idle (no screen, form or card over it).
+  const [welcome, setWelcome] = useState(() => !features.welcomed() && route === null);
+  const [offer, setOffer] = useState<ReturnType<typeof features.due>>(null);
   // The finding face takes over whenever its list or a card opens (dice, a search hit, a place
   // just added), so nothing happens unseen behind the hosting face.
   useEffect(() => {
@@ -471,6 +482,28 @@ export function App() {
   } | null>(null);
   // Correcting the open place; signed out, sign-in first.
   const [placeEdit, setPlaceEdit] = useState<'edit' | 'signIn' | null>(null);
+  // Idle: the finding face's bare map, with no screen, sheet, grid, form or card over it.
+  const idle =
+    route === null &&
+    !card &&
+    !welcome &&
+    !addChoice &&
+    view === 'map' &&
+    face === 'find' &&
+    !settingsOpen &&
+    !grid &&
+    !addGate &&
+    !placeEdit &&
+    !queueDay &&
+    !needsTerms;
+  useEffect(() => {
+    if (!idle || offer) return;
+    const due = features.due();
+    if (!due) return;
+    // A moment after the map settles, not over the first look.
+    const timer = window.setTimeout(() => setOffer(due), 4000);
+    return () => window.clearTimeout(timer);
+  }, [idle, offer]);
   const detailId = route?.name === 'event' ? route.id : null;
   const goId = route?.name === 'go' ? route.id : null;
   const diceEvents = useMemo(
@@ -682,7 +715,7 @@ export function App() {
             setPoint(p);
             clearCards();
           }}
-          lit={atlas.lit}
+          lit={on('atlas') ? atlas.lit : null}
           cellRadiusM={atlas.cellRadiusM}
         />
       </main>
@@ -749,9 +782,11 @@ export function App() {
             <Icon name="sliders" />
             {filtered && <span className="map-btn__badge" aria-hidden />}
           </button>
-          <button type="button" className="map-btn" aria-label={t('dice.roll')} {...dicePress}>
-            <Icon name="dice" />
-          </button>
+          {on('dice') && (
+            <button type="button" className="map-btn" aria-label={t('dice.roll')} {...dicePress}>
+              <Icon name="dice" />
+            </button>
+          )}
         </span>
       </div>
       {grid === 'shortcut' && (
@@ -886,6 +921,7 @@ export function App() {
             <HostingFace
               // Read again when a form or screen closes, so what was just added shows.
               key={route ? 'under' : 'top'}
+              showGroups={on('groups')}
               onAdd={(what) => startAdd(what)}
               onOpenEvent={openDetail}
               onShowPlace={(p) => {
@@ -919,7 +955,7 @@ export function App() {
             onSelect={openDetail}
             onUnsave={plans.toggle}
             onRemoveGone={() => plans.remove(mine.gone)}
-            onPlan={setQueueDay}
+            onPlan={on('queue') ? setQueueDay : undefined}
           />
         </section>
       )}
@@ -939,10 +975,10 @@ export function App() {
             center={searchCenter}
             now={now}
             autoFocus={searchFocus > 0}
-            onFollowed={() => setFollowedOpen(true)}
+            onFollowed={on('follows') ? () => setFollowedOpen(true) : undefined}
             onOpen={openHit}
           >
-            <FollowedGroup matches={followMatches} now={now} onOpen={openHit} />
+            {on('follows') && <FollowedGroup matches={followMatches} now={now} onOpen={openHit} />}
             <ListView
               events={events}
               now={now}
@@ -1144,15 +1180,20 @@ export function App() {
           now={clock}
           refresh={(id, from) => repo.byId(id, from)}
           onArrive={(id, point) => {
-            atlas.arrive(id, point);
+            if (on('atlas')) atlas.arrive(id, point);
             countEvent(id, 'arrival');
           }}
           onClose={close}
         />
       )}
+      {welcome && <Welcome onDone={() => setWelcome(false)} />}
+      {offer && idle && !on(offer) && (
+        <FeatureOffer feature={offer} onClose={() => setOffer(null)} />
+      )}
       {route?.name === 'add' && (
         <AddEvent
           key={route.again ?? route.place ?? 'new'}
+          privateOffered={on('groups')}
           again={route.again ?? null}
           place={
             route.place
@@ -1191,6 +1232,11 @@ export function App() {
           onModerate={() => go({ name: 'moderate' }, true)}
           onOpenEvent={(id) => go({ name: 'event', id }, true)}
           onAddAgain={(again) => go({ name: 'add', again }, true)}
+          onWelcome={() => {
+            close();
+            setWelcome(true);
+          }}
+          showGroups={on('groups')}
         />
       )}
       {addChoice && (

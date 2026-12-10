@@ -265,7 +265,10 @@ export function AddEvent({
   onClose,
   onOpenEvent,
   onOpenAccount,
+  privateOffered = true,
 }: {
+  /** The groups and private events feature's switch: off, Private shows only for a place's event. */
+  privateOffered?: boolean;
   /** One of the account's submissions to copy for another date. */
   again?: string | null;
   /** A precise current location: offers "happening here, now". */
@@ -362,7 +365,8 @@ export function AddEvent({
   const [wantPrivate, setPrivate] = useState(!!place);
   const privateUsage = me?.usage.private;
   const privateLeft = privateUsage ? Math.max(0, privateUsage.limit - privateUsage.used) : null;
-  const canPrivate = !!me?.entitlements['private.create'] && !me?.privateBlocked;
+  const canPrivate =
+    !!me?.entitlements['private.create'] && !me?.privateBlocked && (privateOffered || !!place);
   // Never sent as private where the account can't have one (no allowance left, or stopped).
   const isPrivate = wantPrivate && canPrivate && privateLeft !== 0;
   const { recurring } = submissions;

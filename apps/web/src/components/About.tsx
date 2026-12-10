@@ -8,6 +8,7 @@ import { useI18n } from '../i18n';
 import { selectablePresets, THEME_SETTINGS, useTheme } from '../theme';
 import { AccountCard, DeleteAccountSheet } from './Account';
 import { AtlasBar } from './Atlas';
+import { FeatureSwitches } from './Welcome';
 import { Icon } from './Icons';
 import { LegalLinks } from './Legal';
 import { PremiumMark, PremiumSheet } from './Premium';
@@ -26,7 +27,13 @@ export function About({
   onModerate,
   onOpenEvent,
   onAddAgain,
+  onWelcome,
+  showGroups = true,
 }: {
+  /** Shows the welcome again; with it, the feature switches are listed (PLAN.md step 5). */
+  onWelcome?: () => void;
+  /** The groups feature's switch. The atlas keeps its bar either way: it clears what was kept. */
+  showGroups?: boolean;
   /** The local atlas: its bar sits with the theme and colour settings. */
   atlas: Atlas;
   onClose: () => void;
@@ -79,6 +86,7 @@ export function About({
               onDelete={() => setSheet('delete')}
               onOpenEvent={onOpenEvent}
               onAddAgain={onAddAgain}
+              showGroups={showGroups}
             />
           </section>
         )}
@@ -148,6 +156,13 @@ export function About({
             </div>
           </div>
         </section>
+
+        {onWelcome && (
+          <section className="about__group">
+            <h2 className="about__label">{t('features.title')}</h2>
+            <FeatureSwitches onWelcome={onWelcome} />
+          </section>
+        )}
 
         <section className="about__group">
           <h2 className="about__label">{t('about.places')}</h2>

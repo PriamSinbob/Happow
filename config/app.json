@@ -360,6 +360,20 @@
     "endedNearbyMax": 5,
     "endedLabel": { "pl": "Zakończone", "en": "Ended" }
   },
+  "onboarding": {
+    "on": [],
+    "offers": [
+      { "feature": "groups", "afterOpens": 3 },
+      { "feature": "yesterday", "afterOpens": 5 },
+      { "feature": "deals", "afterOpens": 8 },
+      { "feature": "chains", "afterOpens": 12 },
+      { "feature": "follows", "afterOpens": 16 },
+      { "feature": "queue", "afterOpens": 20 },
+      { "feature": "dice", "afterOpens": 25 },
+      { "feature": "atlas", "afterOpens": 30 },
+      { "feature": "help", "afterOpens": 35 }
+    ]
+  },
   "inside": { "minFloor": -3, "maxFloor": 100, "flatMaxChars": 12, "noteMaxChars": 80 },
   "private": {
     "keepAfterEndDays": 30,

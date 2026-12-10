@@ -35,7 +35,8 @@ export function Agenda({
   onUnsave: (id: string) => void;
   onRemoveGone: () => void;
   /** The evening queue for one day ("2026-11-07"). */
-  onPlan: (day: string) => void;
+  /** The evening queue; without it (the feature is off) the day has no Plan button. */
+  onPlan?: (day: string) => void;
 }) {
   const { t, lang } = useI18n();
   const { days, past } = agendaDays(events, now, region.timezone, config.app.agenda.keepPastDays);
@@ -96,7 +97,7 @@ export function Agenda({
                 <div className="list__day agenda__head">
                   <span>{label}</span>
                   <span className="agenda__tools">
-                    {evs.length > 1 && (
+                    {evs.length > 1 && onPlan && (
                       <button type="button" className="btn btn--small" onClick={() => onPlan(day)}>
                         <Icon name="walk" size={16} />
                         {t('agenda.plan')}
