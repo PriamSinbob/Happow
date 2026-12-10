@@ -45,7 +45,7 @@ function ruleItems(
   if (ev.ageMin !== null)
     items.push({
       key: 'age',
-      icon: ev.ageMin >= 18 ? <strong>18+</strong> : '•',
+      icon: ev.ageMin >= 18 ? <strong>{ev.ageMin}+</strong> : '•',
       text: ev.ageMin === 0 ? t('rule.allAges') : t('rule.ageMin', { value: String(ev.ageMin) }),
     });
   const family = <Glyph id="family" size={15} />;
@@ -148,8 +148,8 @@ export function EventCard({
         {running && <span className="now-pill">{t('event.now')}</span>}
         {ended && <span className="badge">{t('event.ended')}</span>}
         {when}
-        {price && <span className="event-card__price">{price}</span>}
         <QuickLabels ev={ev} only={['free', 'length']} />
+        {price && <span className="event-card__price">{price}</span>}
       </p>
       {ev.venue && (
         <p className="event-card__venue">

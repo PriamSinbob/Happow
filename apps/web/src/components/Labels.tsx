@@ -29,7 +29,10 @@ function mark(ev: NearbyEvent, label: QuickLabel, t: ReturnType<typeof useI18n>[
       isFamily(ev) ? { icon: <Glyph id="family" size={14} />, text: t('rule.family') } : null,
     age: () =>
       ev.ageMin !== null && ev.ageMin >= 18
-        ? { icon: <strong>18+</strong>, text: t('rule.ageMin', { value: String(ev.ageMin) }) }
+        ? {
+            icon: <strong>{ev.ageMin}+</strong>,
+            text: t('rule.ageMin', { value: String(ev.ageMin) }),
+          }
         : null,
     length: () =>
       !ev.endEstimated && min > 0 && min <= labels.maxLengthHours * 60

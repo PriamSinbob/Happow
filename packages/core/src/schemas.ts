@@ -103,15 +103,15 @@ export const timeWindowSchema = z.union([
   }),
 ]);
 
+/** Quick-view labels (PLAN.md step 9), in the order config may change. */
+export const QUICK_LABELS = ['free', 'family', 'age', 'length', 'stepFree', 'pets'] as const;
+export type QuickLabel = (typeof QUICK_LABELS)[number];
+
 /**
  * Features a new user is offered step by step (PLAN.md step 5): each has a switch in settings.
  * The map, list, search, time line, reach rail, event detail, save, "I'm going" and adding are
  * always there.
  */
-/** Quick-view labels (PLAN.md step 9), in the order config may change. */
-export const QUICK_LABELS = ['free', 'family', 'age', 'length', 'stepFree', 'pets'] as const;
-export type QuickLabel = (typeof QUICK_LABELS)[number];
-
 export const FEATURES = [
   'groups',
   'yesterday',
@@ -533,7 +533,9 @@ export const appConfigSchema = z.object({
   /** Quick-view labels on rows and cards (PLAN.md step 9). */
   labels: z
     .object({
-      order: z.array(z.enum(QUICK_LABELS)),
+      order: z
+        .array(z.enum(QUICK_LABELS))
+        .refine((o) => new Set(o).size === o.length, 'each label once'),
       maxOnRow: z.number().int().min(0).max(6),
       /** A length is labelled only up to this many hours (not on a month-long exhibition). */
       maxLengthHours: z.number().positive(),
