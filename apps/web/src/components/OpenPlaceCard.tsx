@@ -5,6 +5,8 @@ import { useI18n } from '../i18n';
 import type { OpenPlace } from '../places';
 import type { UnknownSpot } from './MapView';
 import { track } from '../analytics';
+import type { Deal } from '../deals';
+import { DealLines } from './Deals';
 import { Glyph, Icon } from './Icons';
 
 const { walkingSpeedMPerMin, places } = config.app;
@@ -58,7 +60,13 @@ export function OpenPlaceCard({
   onEdit,
   onPrivateEvent,
   onStillOpen,
+  deals = [],
+  onAddDeal,
 }: {
+  /** Its deals (PLAN.md step 7), shown at the time looked at. */
+  deals?: readonly Deal[];
+  /** Adding a deal; absent while the deals feature is off. */
+  onAddDeal?: () => void;
   place: OpenPlace;
   /** Reported closed for good: say it is still open, which clears the reports. */
   onStillOpen?: () => void;
@@ -129,6 +137,7 @@ export function OpenPlaceCard({
       <p className="event-card__distance">
         {formatDistance(place.distanceM, lang)} · {t('event.walk', { minutes: walk })}
       </p>
+      {onAddDeal && <DealLines deals={deals} at={now} timeZone={timeZone} />}
       <div className="event-card__actions">
         <a
           className="btn btn--primary"
@@ -152,6 +161,11 @@ export function OpenPlaceCard({
         <button type="button" className="btn" onClick={onEdit}>
           <Icon name="pencil" size={16} /> {t('place.edit')}
         </button>
+        {onAddDeal && (
+          <button type="button" className="btn" onClick={onAddDeal}>
+            <Icon name="wallet" size={16} /> {t('deals.add')}
+          </button>
+        )}
       </div>
     </article>
   );

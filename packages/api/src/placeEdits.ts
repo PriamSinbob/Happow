@@ -357,5 +357,55 @@ export function placeEditRoutes({
     }
   }
 
-  return { photo, add, change };
+  /**
+   * Deals (PLAN.md step 7). POST /api/places/deals {placeId, label, hours} → {id}: a happy hour or
+   * discount with its weekly hours in opening_hours syntax, from an account, within the daily
+   * limit for place changes; at most `deals.maxPerPlace` a place (409 too_many_deals). DELETE
+   * /api/places/deals/:id → {ok}: its adder takes it down.
+   */
+  async function deals(req: Request, path: string[]): Promise<Response> {
+    const { db } = need();
+    const user = await requireUser(req);
+    const d = config.app.deals;
+    if (req.method === 'POST' && !path.length) {
+      const input = await body(
+        req,
+        z.object({
+          placeId: z.string().min(1).max(64),
+          label: z.string().trim().min(1).max(d.labelMaxChars),
+          hours: z.string().trim().min(1).max(200),
+        }),
+      );
+      if (!parseOpeningHours(input.hours)) throw new ApiError(400, 'invalid_input', 'hours');
+      await limit('place-change', user.id, 86_400, cfg.changesPerDayPerAccount);
+      try {
+        const id = await db.rpc<number>('deal_add', {
+          p_user: user.id,
+          p_place: input.placeId,
+          p_label: input.label,
+          p_hours: input.hours,
+          p_max: d.maxPerPlace,
+        });
+        return json({ id }, 201);
+      } catch (err) {
+        if (err instanceof SupabaseError && err.code === 'P0002')
+          throw new ApiError(404, 'not_found');
+        if (err instanceof SupabaseError && err.code === 'HQ015')
+          throw new ApiError(409, 'too_many_deals');
+        throw err;
+      }
+    }
+    if (req.method === 'DELETE' && path.length === 1) {
+      const id = Number(path[0]);
+      if (
+        !Number.isInteger(id) ||
+        !(await db.rpc<boolean>('deal_remove', { p_user: user.id, p_id: id }))
+      )
+        throw new ApiError(404, 'not_found');
+      return json({ ok: true });
+    }
+    throw new ApiError(404, 'not_found');
+  }
+
+  return { photo, add, change, deals };
 }

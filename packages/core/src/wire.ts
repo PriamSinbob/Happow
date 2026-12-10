@@ -46,6 +46,7 @@ export const API_ERROR_CODES = [
   'too_many_groups',
   'too_many_contacts',
   'too_many_members',
+  'too_many_deals',
   'already_claimed',
   'own_item',
   'reminder_refused',
