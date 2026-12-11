@@ -636,6 +636,350 @@
         "out": ["summer"]
       }
     ],
+    "seasons.weekendWindow": [
+      {
+        "args": ["2026-12-09T12:00:00Z", "Europe/Warsaw"],
+        "out": ["2026-12-11T23:00:00.000Z", "2026-12-13T23:00:00.000Z"]
+      },
+      {
+        "args": ["2026-12-11T22:59:00Z", "Europe/Warsaw"],
+        "out": ["2026-12-11T23:00:00.000Z", "2026-12-13T23:00:00.000Z"]
+      },
+      {
+        "args": ["2026-12-12T09:30:00Z", "Europe/Warsaw"],
+        "out": ["2026-12-12T09:30:00.000Z", "2026-12-13T23:00:00.000Z"]
+      },
+      {
+        "args": ["2026-12-13T22:30:00Z", "Europe/Warsaw"],
+        "out": ["2026-12-13T22:30:00.000Z", "2026-12-13T23:00:00.000Z"]
+      },
+      {
+        "args": ["2026-03-27T12:00:00Z", "Europe/Warsaw"],
+        "out": ["2026-03-27T23:00:00.000Z", "2026-03-29T22:00:00.000Z"]
+      },
+      {
+        "args": ["2026-10-24T12:00:00Z", "Europe/Warsaw"],
+        "out": ["2026-10-24T12:00:00.000Z", "2026-10-25T23:00:00.000Z"]
+      },
+      {
+        "args": ["2026-12-12T03:00:00Z", "America/New_York"],
+        "out": ["2026-12-12T05:00:00.000Z", "2026-12-14T05:00:00.000Z"]
+      }
+    ],
+    "atlas.recordVisit": [
+      {
+        "args": [null, "891f1d48177ffff", "open", "2026-12-11"],
+        "out": { "cell": "891f1d48177ffff", "opens": 1, "arrivals": 0, "lastSeen": "2026-12-11" }
+      },
+      {
+        "args": [null, "891f1d48177ffff", "arrival", "2026-12-11"],
+        "out": { "cell": "891f1d48177ffff", "opens": 0, "arrivals": 1, "lastSeen": "2026-12-11" }
+      },
+      {
+        "args": [
+          { "cell": "891f1d48177ffff", "opens": 3, "arrivals": 1, "lastSeen": "2026-12-01" },
+          "891f1d48177ffff",
+          "open",
+          "2026-12-11"
+        ],
+        "out": { "cell": "891f1d48177ffff", "opens": 4, "arrivals": 1, "lastSeen": "2026-12-11" }
+      },
+      {
+        "args": [
+          { "cell": "891f1d48177ffff", "opens": 3, "arrivals": 1, "lastSeen": "2026-12-01" },
+          "891f1d48177ffff",
+          "arrival",
+          "2026-11-01"
+        ],
+        "out": { "cell": "891f1d48177ffff", "opens": 3, "arrivals": 2, "lastSeen": "2026-12-01" }
+      }
+    ],
+    "atlas.shouldRecordOpen": [
+      { "args": ["891f1d48177ffff", 30, [], 100], "out": true },
+      { "args": ["891f1d48177ffff", 100, [], 100], "out": true },
+      { "args": ["891f1d48177ffff", 100.5, [], 100], "out": false },
+      {
+        "args": ["891f1d48177ffff", 10, ["891f1d4817bffff", "891f1d48177ffff"], 100],
+        "out": false
+      },
+      { "args": ["891f1d48177ffff", 10, ["891f1d4817bffff"], 100], "out": true }
+    ],
+    "atlas.isNewSession": [
+      { "args": [null, 1800000000000, 30], "out": false },
+      { "args": [1800000000000, 1800001799999, 30], "out": false },
+      { "args": [1800000000000, 1800001800000, 30], "out": true },
+      { "args": [1800000000000, 1800009000000, 30], "out": true }
+    ],
+    "atlas.cellStrength": [
+      {
+        "args": [
+          { "cell": "891f1d48177ffff", "opens": 0, "arrivals": 0, "lastSeen": "2026-12-11" },
+          { "open": 0.35, "arrival": 0.85, "repeat": 0.12 }
+        ],
+        "out": 0
+      },
+      {
+        "args": [
+          { "cell": "891f1d48177ffff", "opens": 1, "arrivals": 0, "lastSeen": "2026-12-11" },
+          { "open": 0.35, "arrival": 0.85, "repeat": 0.12 }
+        ],
+        "out": 0.35
+      },
+      {
+        "args": [
+          { "cell": "891f1d48177ffff", "opens": 5, "arrivals": 0, "lastSeen": "2026-12-11" },
+          { "open": 0.35, "arrival": 0.85, "repeat": 0.12 }
+        ],
+        "out": 0.6286313713864835
+      },
+      {
+        "args": [
+          { "cell": "891f1d48177ffff", "opens": 0, "arrivals": 1, "lastSeen": "2026-12-11" },
+          { "open": 0.35, "arrival": 0.85, "repeat": 0.12 }
+        ],
+        "out": 0.85
+      },
+      {
+        "args": [
+          { "cell": "891f1d48177ffff", "opens": 7, "arrivals": 2, "lastSeen": "2026-12-11" },
+          { "open": 0.35, "arrival": 0.85, "repeat": 0.12 }
+        ],
+        "out": 1
+      },
+      {
+        "args": [
+          { "cell": "891f1d48177ffff", "opens": 400, "arrivals": 0, "lastSeen": "2026-12-11" },
+          { "open": 0.35, "arrival": 0.85, "repeat": 0.12 }
+        ],
+        "out": 1
+      }
+    ],
+    "atlas.cellBlobs": [
+      {
+        "args": ["891f1d48177ffff", 3],
+        "out": [
+          { "dx": 0.17815698291221493, "dy": -0.06220235011663905, "r": 1.106111540342681 },
+          { "dx": 0.2859563548723097, "dy": -0.08068860292353378, "r": 1.0831979183712974 },
+          { "dx": -0.27152302081947133, "dy": 0.3022997707069281, "r": 1.1729216472012922 }
+        ]
+      },
+      {
+        "args": ["891f1d4817bffff", 1],
+        "out": [{ "dx": -0.5144479464605808, "dy": -0.08226746209322897, "r": 1.0732125861104578 }]
+      },
+      { "args": ["891f1d48177ffff", 0], "out": [] }
+    ],
+    "atlas.exportAtlas": [
+      {
+        "args": [
+          [
+            { "cell": "891f1d48177ffff", "opens": 3, "arrivals": 1, "lastSeen": "2026-12-01" },
+            { "cell": "891f1d4817bffff", "opens": 1, "arrivals": 0, "lastSeen": "2026-11-20" }
+          ],
+          "2026-12-11"
+        ],
+        "out": {
+          "format": "happow-atlas",
+          "version": 1,
+          "exportedAt": "2026-12-11",
+          "cells": [
+            { "cell": "891f1d48177ffff", "opens": 3, "arrivals": 1, "lastSeen": "2026-12-01" },
+            { "cell": "891f1d4817bffff", "opens": 1, "arrivals": 0, "lastSeen": "2026-11-20" }
+          ]
+        }
+      },
+      {
+        "args": [[], "2026-12-11"],
+        "out": { "format": "happow-atlas", "version": 1, "exportedAt": "2026-12-11", "cells": [] }
+      }
+    ],
+    "atlas.parseAtlas": [
+      {
+        "args": [
+          {
+            "format": "happow-atlas",
+            "version": 1,
+            "exportedAt": "2026-12-11",
+            "cells": [
+              { "cell": "891f1d4817bffff", "opens": 1, "arrivals": 0, "lastSeen": "2026-11-20" },
+              { "cell": "891f1d48177ffff", "opens": 3, "arrivals": 1, "lastSeen": "2026-12-01" }
+            ]
+          },
+          9
+        ],
+        "out": [
+          { "cell": "891f1d4817bffff", "opens": 1, "arrivals": 0, "lastSeen": "2026-11-20" },
+          { "cell": "891f1d48177ffff", "opens": 3, "arrivals": 1, "lastSeen": "2026-12-01" }
+        ]
+      },
+      {
+        "args": [
+          {
+            "format": "happow-atlas",
+            "version": 1,
+            "exportedAt": "2026-12-11",
+            "cells": [
+              { "cell": "891f1d48177ffff", "opens": 3, "arrivals": 1, "lastSeen": "2026-12-01" },
+              { "cell": "881f1d4817fffff", "opens": 1, "arrivals": 0, "lastSeen": "2026-12-02" }
+            ]
+          },
+          9
+        ],
+        "out": [{ "cell": "891f1d48177ffff", "opens": 3, "arrivals": 1, "lastSeen": "2026-12-01" }]
+      },
+      {
+        "args": [
+          {
+            "format": "happow-atlas",
+            "version": 1,
+            "exportedAt": "2026-12-11",
+            "cells": [
+              { "cell": "891f1d48177ffff", "opens": 3, "arrivals": 1, "lastSeen": "2026-12-01" }
+            ]
+          },
+          8
+        ],
+        "out": []
+      },
+      {
+        "args": [
+          {
+            "format": "happow-atlas",
+            "version": 1,
+            "exportedAt": "2026-12-11",
+            "cells": [
+              { "cell": "891f1d48177ffff", "opens": 3, "arrivals": 1, "lastSeen": "2026-12-01" }
+            ],
+            "note": "extra keys are ignored"
+          },
+          9
+        ],
+        "out": [{ "cell": "891f1d48177ffff", "opens": 3, "arrivals": 1, "lastSeen": "2026-12-01" }]
+      },
+      {
+        "args": [
+          {
+            "format": "happow-atlas",
+            "version": 1,
+            "exportedAt": "2026-12-11",
+            "cells": [
+              { "cell": "891F1D48177FFFF", "opens": 3, "arrivals": 1, "lastSeen": "2026-12-01" }
+            ]
+          },
+          9
+        ],
+        "out": null
+      },
+      {
+        "args": [
+          {
+            "format": "happow-atlas",
+            "version": 1,
+            "exportedAt": "2026-12-11",
+            "cells": [
+              { "cell": "891f1d48177ffff", "opens": -1, "arrivals": 1, "lastSeen": "2026-12-01" }
+            ]
+          },
+          9
+        ],
+        "out": null
+      },
+      {
+        "args": [
+          {
+            "format": "happow-atlas",
+            "version": 1,
+            "exportedAt": "2026-12-11",
+            "cells": [
+              { "cell": "891f1d48177ffff", "opens": 1.5, "arrivals": 1, "lastSeen": "2026-12-01" }
+            ]
+          },
+          9
+        ],
+        "out": null
+      },
+      {
+        "args": [
+          {
+            "format": "happow-atlas",
+            "version": 1,
+            "exportedAt": "2026-12-11",
+            "cells": [
+              { "cell": "891f1d48177ffff", "opens": 3, "arrivals": 1, "lastSeen": "1.12.2026" }
+            ]
+          },
+          9
+        ],
+        "out": null
+      },
+      {
+        "args": [
+          {
+            "format": "happow-atlas",
+            "version": 1,
+            "exportedAt": "2026-12-11T10:00:00Z",
+            "cells": []
+          },
+          9
+        ],
+        "out": null
+      },
+      {
+        "args": [
+          { "format": "happow-atlas", "version": 2, "exportedAt": "2026-12-11", "cells": [] },
+          9
+        ],
+        "out": null
+      },
+      {
+        "args": [{ "format": "other", "version": 1, "exportedAt": "2026-12-11", "cells": [] }, 9],
+        "out": null
+      },
+      { "args": [{}, 9], "out": null },
+      { "args": [null, 9], "out": null }
+    ],
+    "atlas.mergeAtlas": [
+      {
+        "args": [
+          [{ "cell": "891f1d48177ffff", "opens": 3, "arrivals": 1, "lastSeen": "2026-12-01" }],
+          [{ "cell": "891f1d4817bffff", "opens": 1, "arrivals": 0, "lastSeen": "2026-11-20" }]
+        ],
+        "out": [
+          { "cell": "891f1d48177ffff", "opens": 3, "arrivals": 1, "lastSeen": "2026-12-01" },
+          { "cell": "891f1d4817bffff", "opens": 1, "arrivals": 0, "lastSeen": "2026-11-20" }
+        ]
+      },
+      {
+        "args": [
+          [{ "cell": "891f1d48177ffff", "opens": 3, "arrivals": 1, "lastSeen": "2026-12-01" }],
+          [{ "cell": "891f1d48177ffff", "opens": 1, "arrivals": 4, "lastSeen": "2026-12-05" }]
+        ],
+        "out": [{ "cell": "891f1d48177ffff", "opens": 3, "arrivals": 4, "lastSeen": "2026-12-05" }]
+      },
+      {
+        "args": [
+          [
+            { "cell": "891f1d48177ffff", "opens": 3, "arrivals": 1, "lastSeen": "2026-12-01" },
+            { "cell": "891f1d4817bffff", "opens": 1, "arrivals": 0, "lastSeen": "2026-11-20" }
+          ],
+          [
+            { "cell": "891f1d48177ffff", "opens": 3, "arrivals": 1, "lastSeen": "2026-12-01" },
+            { "cell": "891f1d4817bffff", "opens": 1, "arrivals": 0, "lastSeen": "2026-11-20" }
+          ]
+        ],
+        "out": [
+          { "cell": "891f1d48177ffff", "opens": 3, "arrivals": 1, "lastSeen": "2026-12-01" },
+          { "cell": "891f1d4817bffff", "opens": 1, "arrivals": 0, "lastSeen": "2026-11-20" }
+        ]
+      },
+      {
+        "args": [
+          [],
+          [{ "cell": "891f1d4817bffff", "opens": 1, "arrivals": 0, "lastSeen": "2026-11-20" }]
+        ],
+        "out": [{ "cell": "891f1d4817bffff", "opens": 1, "arrivals": 0, "lastSeen": "2026-11-20" }]
+      }
+    ],
     "dice.reweigh": [
       { "args": [{}, "music", "reroll"], "out": { "music": 0.7 } },
       { "args": [{ "music": 0.25 }, "music", "reroll"], "out": { "music": 0.2 } },

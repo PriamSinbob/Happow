@@ -25,7 +25,20 @@ import { dayStarts, snapTime } from '../../src/timeline.js';
 import { destination, distanceM, isInOutline, walkingMinutes } from '../../src/geo.js';
 import { snapRadius, snapRadiusUp } from '../../src/radius.js';
 import { bearing, compassPoint } from '../../src/density.js';
-import { activeSeasons, plainText, seasonSpan } from '../../src/seasons.js';
+import { activeSeasons, plainText, seasonSpan, weekendWindow } from '../../src/seasons.js';
+import {
+  cellBlobs,
+  cellStrength,
+  exportAtlas,
+  isNewSession,
+  mergeAtlas,
+  parseAtlas,
+  recordVisit,
+  shouldRecordOpen,
+  type AtlasCell,
+  type AtlasConfig,
+  type VisitKind,
+} from '../../src/atlas.js';
 import { reweigh, topCategories, type DiceSignal, type DiceWeights } from '../../src/dice.js';
 import type { LatLng, Season } from '../../src/types.js';
 
@@ -70,7 +83,21 @@ const SEASONS = [
   season('summer', '2026-06-20', '2026-09-22'),
 ];
 
-export const SUITES: Record<string, Suite> = {
+export const CELL_A = '891f1d48177ffff';
+const CELL_B = '891f1d4817bffff';
+const CELL_R8 = '881f1d4817fffff';
+const cellA: AtlasCell = { cell: CELL_A, opens: 3, arrivals: 1, lastSeen: '2026-12-01' };
+const cellB: AtlasCell = { cell: CELL_B, opens: 1, arrivals: 0, lastSeen: '2026-11-20' };
+const STRENGTH: AtlasConfig['strength'] = { open: 0.35, arrival: 0.85, repeat: 0.12 };
+const atlasFile = (cells: Json[], extra: Record<string, Json> = {}): Json => ({
+  format: 'happow-atlas',
+  version: 1,
+  exportedAt: '2026-12-11',
+  cells,
+  ...extra,
+});
+
+const SUITES: Record<string, Suite> = {
   'openingHours.parseOpeningHours': {
     run: (v: string) => parseOpeningHours(v),
     args: [...HOURS, 'sunrise-sunset', ''].map((v) => [v]),
@@ -324,6 +351,111 @@ export const SUITES: Record<string, Suite> = {
       [SEASONS, '2026-12-24T23:00:00Z', WAW],
       [SEASONS, '2026-12-31T00:00:00Z', WAW],
       [SEASONS, '2026-07-01T12:00:00Z', NY],
+    ],
+  },
+  'seasons.weekendWindow': {
+    run: (now: string, tz: string) => {
+      const w = weekendWindow(d(now), tz);
+      return [iso(w.from), iso(w.to)];
+    },
+    args: [
+      ['2026-12-09T12:00:00Z', WAW],
+      ['2026-12-11T22:59:00Z', WAW],
+      ['2026-12-12T09:30:00Z', WAW],
+      ['2026-12-13T22:30:00Z', WAW],
+      ['2026-03-27T12:00:00Z', WAW],
+      ['2026-10-24T12:00:00Z', WAW],
+      ['2026-12-12T03:00:00Z', NY],
+    ],
+  },
+  'atlas.recordVisit': {
+    run: (prev: AtlasCell | null, cell: string, kind: VisitKind, day: string) =>
+      recordVisit(prev ?? undefined, cell, kind, day),
+    args: [
+      [null, CELL_A, 'open', '2026-12-11'],
+      [null, CELL_A, 'arrival', '2026-12-11'],
+      [{ ...cellA }, CELL_A, 'open', '2026-12-11'],
+      [{ ...cellA }, CELL_A, 'arrival', '2026-11-01'],
+    ],
+  },
+  'atlas.shouldRecordOpen': {
+    run: (cell: string, accuracyM: number, session: string[], maxAccuracyM: number) =>
+      shouldRecordOpen({ cell, accuracyM }, new Set(session), maxAccuracyM),
+    args: [
+      [CELL_A, 30, [], 100],
+      [CELL_A, 100, [], 100],
+      [CELL_A, 100.5, [], 100],
+      [CELL_A, 10, [CELL_B, CELL_A], 100],
+      [CELL_A, 10, [CELL_B], 100],
+    ],
+  },
+  'atlas.isNewSession': {
+    run: (hiddenAt: number | null, now: number, gapMin: number) =>
+      isNewSession(hiddenAt, now, gapMin),
+    args: [
+      [null, 1_800_000_000_000, 30],
+      [1_800_000_000_000, 1_800_001_799_999, 30],
+      [1_800_000_000_000, 1_800_001_800_000, 30],
+      [1_800_000_000_000, 1_800_009_000_000, 30],
+    ],
+  },
+  'atlas.cellStrength': {
+    run: (c: AtlasCell, s: AtlasConfig['strength']) => cellStrength(c, s),
+    args: [
+      [{ cell: CELL_A, opens: 0, arrivals: 0, lastSeen: '2026-12-11' }, STRENGTH],
+      [{ cell: CELL_A, opens: 1, arrivals: 0, lastSeen: '2026-12-11' }, STRENGTH],
+      [{ cell: CELL_A, opens: 5, arrivals: 0, lastSeen: '2026-12-11' }, STRENGTH],
+      [{ cell: CELL_A, opens: 0, arrivals: 1, lastSeen: '2026-12-11' }, STRENGTH],
+      [{ cell: CELL_A, opens: 7, arrivals: 2, lastSeen: '2026-12-11' }, STRENGTH],
+      [{ cell: CELL_A, opens: 400, arrivals: 0, lastSeen: '2026-12-11' }, STRENGTH],
+    ],
+  },
+  'atlas.cellBlobs': {
+    run: (cell: string, count: number) => cellBlobs(cell, count),
+    args: [
+      [CELL_A, 3],
+      [CELL_B, 1],
+      [CELL_A, 0],
+    ],
+  },
+  'atlas.exportAtlas': {
+    run: (cells: AtlasCell[], day: string) => exportAtlas(cells, day),
+    args: [
+      [[{ ...cellA }, { ...cellB }], '2026-12-11'],
+      [[], '2026-12-11'],
+    ],
+  },
+  'atlas.parseAtlas': {
+    run: (json: Json, resolution: number) => parseAtlas(json, resolution),
+    args: [
+      [atlasFile([{ ...cellB }, { ...cellA }]), 9],
+      [
+        atlasFile([{ ...cellA }, { cell: CELL_R8, opens: 1, arrivals: 0, lastSeen: '2026-12-02' }]),
+        9,
+      ],
+      [atlasFile([{ ...cellA }]), 8],
+      [atlasFile([{ ...cellA }], { note: 'extra keys are ignored' }), 9],
+      [atlasFile([{ ...cellA, cell: '891F1D48177FFFF' }]), 9],
+      [atlasFile([{ ...cellA, opens: -1 }]), 9],
+      [atlasFile([{ ...cellA, opens: 1.5 }]), 9],
+      [atlasFile([{ ...cellA, lastSeen: '1.12.2026' }]), 9],
+      [atlasFile([], { exportedAt: '2026-12-11T10:00:00Z' }), 9],
+      [atlasFile([], { version: 2 }), 9],
+      [atlasFile([], { format: 'other' }), 9],
+      [{}, 9],
+      [null, 9],
+    ],
+  },
+  'atlas.mergeAtlas': {
+    run: (a: AtlasCell[], b: AtlasCell[]) => mergeAtlas(a, b),
+    args: [
+      [[{ ...cellA }], [{ ...cellB }]],
+      [[{ ...cellA }], [{ cell: CELL_A, opens: 1, arrivals: 4, lastSeen: '2026-12-05' }]],
+      [
+        [{ ...cellA }, { ...cellB }],
+        [{ ...cellA }, { ...cellB }],
+      ],
+      [[], [{ ...cellB }]],
     ],
   },
   'dice.reweigh': {
