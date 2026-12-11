@@ -1187,6 +1187,13 @@ export const en = {
   'native.widget.now': 'Events on now within your reach',
   'native.widget.plans': 'Your next saved events and the ones you are going to',
   'native.widget.help': 'The help button: the emergency number first, then an alert to your people',
+  'native.reminder.startsIn': 'Starting in {minutes} min',
+  'native.reminder.todayAt': 'Today at {time}',
+  'native.reminder.tomorrowAt': 'Tomorrow at {time}',
+  'native.reminder.changed': 'Time changed: now {time}',
+  'native.reminder.blocked':
+    "Notifications are off for Happow. Allow them in the phone's settings, or add the event to your calendar.",
+  'native.reminder.settings': 'Open settings',
 } as const;
 
 export type MessageKey = keyof typeof en;

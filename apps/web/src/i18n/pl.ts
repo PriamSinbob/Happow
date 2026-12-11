@@ -1230,4 +1230,11 @@ export const pl: Record<MessageKey, string> = {
   'native.widget.now': 'Wydarzenia trwające teraz w Twoim zasięgu',
   'native.widget.plans': 'Twoje najbliższe zapisane wydarzenia i te, na które idziesz',
   'native.widget.help': 'Przycisk pomocy: najpierw numer alarmowy, potem alarm do Twoich osób',
+  'native.reminder.startsIn': 'Za {minutes} min',
+  'native.reminder.todayAt': 'Dziś o {time}',
+  'native.reminder.tomorrowAt': 'Jutro o {time}',
+  'native.reminder.changed': 'Zmiana godziny: teraz {time}',
+  'native.reminder.blocked':
+    'Powiadomienia Happow są wyłączone. Włącz je w ustawieniach telefonu albo dodaj wydarzenie do kalendarza.',
+  'native.reminder.settings': 'Otwórz ustawienia',
 };
