@@ -1,8 +1,9 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import type { HelpAlertRow, HelpPersonRow } from '@happow/core';
-import { api } from './api';
+import type { HelpAlertRow, HelpPersonRow, HelpPhotoRow, HelpPhotoShownRow } from '@happow/core';
+import { api, ApiError } from './api';
 import { accessToken } from './auth';
 import { config } from './config';
+import { shrinkHelpPhoto } from './photo';
 import { storage } from './storage';
 
 /**
@@ -104,20 +105,28 @@ export function useHelpLocation(endsAt: string | null): void {
   }, [endsAt]);
 }
 
+export interface HelpWatch {
+  alerts: HelpAlertRow[];
+  /** Help photos you may see now: while an alert is on, and a while after it. */
+  photos: HelpPhotoShownRow[];
+}
+
+const NOBODY: HelpWatch = { alerts: [], photos: [] };
+
 /** The alerts of people who have you on their list, looked at every `help.updateSeconds`. */
-export function useHelpWatch(on: boolean): HelpAlertRow[] {
-  const [alerts, setAlerts] = useState<HelpAlertRow[]>([]);
+export function useHelpWatch(on: boolean): HelpWatch {
+  const [watch, setWatch] = useState<HelpWatch>(NOBODY);
   useEffect(() => {
     if (!on) {
-      setAlerts([]);
+      setWatch(NOBODY);
       return;
     }
     let live = true;
     const look = () =>
       void token()
-        .then((t) => api<{ alerts: HelpAlertRow[] }>('help/watch', t))
+        .then((t) => api<{ alerts: HelpAlertRow[]; photos?: HelpPhotoShownRow[] }>('help/watch', t))
         .then(
-          (r) => live && setAlerts(r.alerts),
+          (r) => live && setWatch({ alerts: r.alerts, photos: r.photos ?? [] }),
           () => {},
         );
     look();
@@ -127,5 +136,40 @@ export function useHelpWatch(on: boolean): HelpAlertRow[] {
       clearInterval(id);
     };
   }, [on]);
-  return alerts;
+  return watch;
+}
+
+/** Your help photo's times; null when there is none. */
+export async function loadHelpPhoto(): Promise<HelpPhotoRow | null> {
+  return (await api<{ photo: HelpPhotoRow | null }>('help/photo', await token())).photo;
+}
+
+/** A selfie for your help list, shrunk to general looks on the device first. */
+export async function saveHelpPhoto(file: Blob): Promise<HelpPhotoRow> {
+  const shrunk = await shrinkHelpPhoto(file);
+  return (
+    await api<{ photo: HelpPhotoRow }>('help/photo', {
+      ...(await token()),
+      body: { image: shrunk.data, mediaType: shrunk.mediaType },
+    })
+  ).photo;
+}
+
+export async function deleteHelpPhoto(): Promise<void> {
+  await api('help/photo', { ...(await token()), method: 'DELETE' });
+}
+
+/** A help photo as an object URL (your own, or one shown to you); revoke it when done. */
+export async function helpPhotoUrl(userId: string): Promise<string> {
+  const t = await token();
+  let res: Response;
+  try {
+    res = await fetch(`/api/help/photo/${encodeURIComponent(userId)}`, {
+      headers: t.token ? { authorization: `Bearer ${t.token}` } : {},
+    });
+  } catch {
+    throw new ApiError(0, 'network');
+  }
+  if (!res.ok) throw new ApiError(res.status, res.status === 404 ? 'not_found' : 'server_error');
+  return URL.createObjectURL(await res.blob());
 }

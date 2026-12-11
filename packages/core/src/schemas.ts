@@ -558,6 +558,33 @@ export const appConfigSchema = z.object({
       /** How often the location is sent while the alert is on, and helpers' maps look. */
       updateSeconds: z.number().int().min(10).max(300),
       startsPerHour: z.number().int().positive(),
+      /**
+       * One selfie for the help list (owner decision, Dec 11 2026): general looks only, small.
+       * Shown to the list while the alert is on and `afterEndHours` after it; deleted
+       * `keepHours` after it was taken. The apps remind before an event you are going to.
+       */
+      photo: z
+        .object({
+          /** Long edge in pixels on the device before it is sent: enough to recognise someone. */
+          maxEdge: z.number().int().min(240).max(1600),
+          /** WebP (or JPEG where WebP cannot be made) quality, 0–1. */
+          quality: z.number().min(0.3).max(1),
+          maxBytes: z.number().int().positive(),
+          keepHours: z.number().int().min(1).max(168),
+          afterEndHours: z.number().int().min(0).max(72),
+          /** The native apps' reminder: this long before an event you are going to starts. */
+          remindBeforeMinutes: z.number().int().min(0).max(720),
+          perHour: z.number().int().positive(),
+        })
+        .default({
+          maxEdge: 640,
+          quality: 0.7,
+          maxBytes: 150000,
+          keepHours: 24,
+          afterEndHours: 12,
+          remindBeforeMinutes: 60,
+          perHour: 20,
+        }),
     })
     .default({
       maxPeople: 10,
@@ -565,6 +592,15 @@ export const appConfigSchema = z.object({
       endAfterMinutes: 60,
       updateSeconds: 30,
       startsPerHour: 10,
+      photo: {
+        maxEdge: 640,
+        quality: 0.7,
+        maxBytes: 150000,
+        keepHours: 24,
+        afterEndHours: 12,
+        remindBeforeMinutes: 60,
+        perHour: 20,
+      },
     }),
   /** Last seats for tonight (PLAN.md step 11). */
   lastSeats: z

@@ -1,5 +1,5 @@
 import type { HelpPersonRow } from '@happow/core';
-import { HelpPeople } from './Help';
+import { HelpPeople, HelpPhoto } from './Help';
 import { useState, type ReactNode } from 'react';
 import { can } from '@happow/core';
 import { useAccount } from '../account';
@@ -174,6 +174,14 @@ export function About({
             <h2 className="about__label">{t('help.peopleTitle')}</h2>
             <div className="about__card">
               <HelpPeople onChange={onHelpPeople} />
+            </div>
+          </section>
+        )}
+        {onHelpPeople && (
+          <section className="about__group">
+            <h2 className="about__label">{t('help.photo.title')}</h2>
+            <div className="about__card">
+              <HelpPhoto />
             </div>
           </section>
         )}

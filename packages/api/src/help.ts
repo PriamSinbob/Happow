@@ -14,8 +14,15 @@ import { sendPush } from './webpush.js';
  * - POST /api/help/start {lat?, lng?} → {endsAt, notified}: the alert, a web push to the list.
  * - POST /api/help/location {lat, lng} → {on}: the location while it is on.
  * - POST /api/help/end → {ok}: "I'm safe"; the alert and the location are deleted.
- * - GET /api/help/watch → {alerts: [{id, name, lat, lng, startedAt, endsAt, locatedAt}]}: the
- *   alerts of people who have you on their list, for the blinking dots.
+ * - GET /api/help/watch → {alerts: [{id, name, lat, lng, startedAt, endsAt, locatedAt}], photos}:
+ *   the alerts of people who have you on their list, for the blinking dots, and the help photos
+ *   you may see now (`[{id, name, takenAt, until}]`).
+ * - GET /api/help/photo → {photo: {takenAt, keptUntil} | null}: your own help photo's times.
+ * - POST /api/help/photo {image, mediaType} → {photo}: a selfie for your list (general looks,
+ *   small: `help.photo`); replaces the last one, deleted after `help.photo.keepHours`.
+ * - DELETE /api/help/photo → {ok}.
+ * - GET /api/help/photo/:id → the image: your own (`me`), or that of someone who has you on their
+ *   list while their alert is on and `help.photo.afterEndHours` after it; 404 otherwise.
  */
 export interface HelpDeps {
   config: HappowConfig;
@@ -62,14 +69,76 @@ export function helpRoutes({ config, need, requireUser, limit, pushSecret, fetch
     return sent.filter((o) => o === 'sent').length;
   }
 
+  /** Who may see the photo, and until when: set as the alert starts and as it ends. */
+  const showPhoto = (userId: string, until: Date) =>
+    need().db.rpc('help_photo_show', { p_user: userId, p_until: until.toISOString() });
+  const afterEnd = (from: Date) => new Date(from.getTime() + cfg.photo.afterEndHours * 3600_000);
+
+  async function photo(req: Request, user: User, rest: string[]): Promise<Response> {
+    const { db } = need();
+    if (rest.length === 1 && req.method === 'GET') {
+      // `me`: your own, for the settings screen.
+      const owner = rest[0] === 'me' ? user.id : rest[0];
+      if (!z.string().uuid().safeParse(owner).success) throw new ApiError(404, 'not_found');
+      const found = await db.rpc<{ image: string; mediaType: string } | null>('help_photo_for', {
+        p_viewer: user.id,
+        p_owner: owner,
+      });
+      if (!found) throw new ApiError(404, 'not_found');
+      const bytes = Uint8Array.from(atob(found.image), (c) => c.charCodeAt(0));
+      return new Response(bytes, {
+        status: 200,
+        headers: { 'content-type': found.mediaType, ...noStore },
+      });
+    }
+    if (rest.length) throw new ApiError(404, 'not_found');
+    if (req.method === 'GET')
+      return json({ photo: await db.rpc('help_photo_get', { p_user: user.id }) }, 200, noStore);
+    if (req.method === 'DELETE') {
+      await db.rpc('help_photo_delete', { p_user: user.id });
+      return json({ ok: true }, 200, noStore);
+    }
+    if (req.method !== 'POST') throw new ApiError(404, 'not_found');
+    const { maxBytes, keepHours, perHour } = cfg.photo;
+    // Base64 grows by a third; anything well past that is refused before it is read.
+    const declared = Number(req.headers.get('content-length') ?? 0);
+    if (declared > Math.ceil(maxBytes * 1.4) + 1024) throw new ApiError(413, 'photo_too_large');
+    const input = await body(
+      req,
+      z.object({
+        image: z
+          .string()
+          .min(1)
+          .regex(/^[A-Za-z0-9+/]+={0,2}$/),
+        mediaType: z.enum(['image/jpeg', 'image/webp']),
+      }),
+    );
+    if (Math.floor((input.image.length * 3) / 4) > maxBytes)
+      throw new ApiError(413, 'photo_too_large');
+    await limit('help-photo', user.id, 3600, perHour);
+    const saved = await db.rpc('help_photo_set', {
+      p_user: user.id,
+      p_image: input.image,
+      p_media: input.mediaType,
+      p_keep_hours: keepHours,
+    });
+    return json({ photo: saved }, 200, noStore);
+  }
+
   return async function help(req: Request, path: string[]): Promise<Response> {
     const user = await requireUser(req);
     const { db } = need();
     const [what] = path;
     if (req.method === 'GET' && !what)
       return json({ people: await db.rpc('help_people_get', { p_user: user.id }) }, 200, noStore);
-    if (req.method === 'GET' && what === 'watch' && path.length === 1)
-      return json({ alerts: await db.rpc('help_watch', { p_user: user.id }) }, 200, noStore);
+    if (req.method === 'GET' && what === 'watch' && path.length === 1) {
+      const [alerts, photos] = await Promise.all([
+        db.rpc('help_watch', { p_user: user.id }),
+        db.rpc('help_photos_watch', { p_user: user.id }),
+      ]);
+      return json({ alerts, photos }, 200, noStore);
+    }
+    if (what === 'photo') return photo(req, user, path.slice(1));
     if (req.method !== 'POST' || path.length !== 1) throw new ApiError(404, 'not_found');
     if (what === 'people') {
       const { people } = await body(
@@ -99,6 +168,8 @@ export function helpRoutes({ config, need, requireUser, limit, pushSecret, fetch
           throw new ApiError(409, 'no_helpers');
         throw err;
       }
+      // The help photo, if there is one, may be seen from now until a while after the end.
+      await showPhoto(user.id, afterEnd(new Date(started.endsAt)));
       return json({ endsAt: started.endsAt, notified: await notify(user, started) }, 200, noStore);
     }
     if (what === 'location') {
@@ -111,7 +182,8 @@ export function helpRoutes({ config, need, requireUser, limit, pushSecret, fetch
       return json({ on }, 200, noStore);
     }
     if (what === 'end') {
-      await db.rpc('help_end', { p_user: user.id });
+      if (await db.rpc<boolean>('help_end', { p_user: user.id }))
+        await showPhoto(user.id, afterEnd(now()));
       return json({ ok: true }, 200, noStore);
     }
     throw new ApiError(404, 'not_found');

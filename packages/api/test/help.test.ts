@@ -14,6 +14,14 @@ function backend(rpc: Record<string, Rpc> = {}) {
     help_locate: () => ({ body: true }),
     help_end: () => ({ body: true }),
     help_watch: () => ({ body: [] }),
+    help_photos_watch: () => ({ body: [] }),
+    help_photo_show: () => ({ status: 204, body: null }),
+    help_photo_get: () => ({ body: null }),
+    help_photo_set: () => ({
+      body: { takenAt: '2026-12-11T10:00:00Z', keptUntil: '2026-12-12T10:00:00Z' },
+    }),
+    help_photo_delete: () => ({ body: true }),
+    help_photo_for: () => ({ body: null }),
     ...rpc,
   });
   return { ...sb, api: createApi(env, { config, fetch: sb.fetch, extractor: null }) };
@@ -56,5 +64,51 @@ describe('the help button', () => {
     );
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ error: 'no_helpers' });
+  });
+
+  it('shows the photo to the list from the start of the alert until a while after its end', async () => {
+    const b = backend();
+    await b.api(req('help/start', { ...user, body: {} }));
+    const hours = config.app.help.photo.afterEndHours;
+    expect(b.call('help_photo_show')[0]!.args).toMatchObject({
+      p_until: new Date(Date.parse('2026-12-10T20:00:00Z') + hours * 3600_000).toISOString(),
+    });
+    await b.api(req('help/end', { ...user, body: {} }));
+    expect(b.call('help_photo_show')).toHaveLength(2);
+  });
+
+  it('takes one small photo and refuses a large one', async () => {
+    const b = backend();
+    const small = btoa('x'.repeat(100));
+    const res = await b.api(
+      req('help/photo', { ...user, body: { image: small, mediaType: 'image/webp' } }),
+    );
+    expect(res.status).toBe(200);
+    expect(b.call('help_photo_set')[0]!.args).toMatchObject({
+      p_media: 'image/webp',
+      p_keep_hours: config.app.help.photo.keepHours,
+    });
+    const big = 'A'.repeat(Math.ceil((config.app.help.photo.maxBytes * 4) / 3) + 8);
+    const tooBig = await b.api(
+      req('help/photo', { ...user, body: { image: big, mediaType: 'image/jpeg' } }),
+    );
+    expect(tooBig.status).toBe(413);
+    expect(
+      (await b.api(req('help/photo', { ...user, body: { image: small, mediaType: 'image/gif' } })))
+        .status,
+    ).toBe(400);
+  });
+
+  it('gives the image only when the database allows it, as bytes', async () => {
+    const shown = backend({
+      help_photo_for: () => ({ body: { image: btoa('abc'), mediaType: 'image/webp' } }),
+    });
+    const res = await shown.api(req(`help/photo/${id}`, user));
+    expect(res.headers.get('content-type')).toBe('image/webp');
+    expect(res.headers.get('cache-control')).toContain('no-store');
+    expect(new TextDecoder().decode(await res.arrayBuffer())).toBe('abc');
+    expect(shown.call('help_photo_for')[0]!.args).toMatchObject({ p_owner: id });
+    expect((await backend().api(req(`help/photo/${id}`, user))).status).toBe(404);
+    expect((await backend().api(req('help/photo/not-a-user', user))).status).toBe(404);
   });
 });

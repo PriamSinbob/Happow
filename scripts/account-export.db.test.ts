@@ -21,6 +21,7 @@ const EXPORTED: Record<string, string> = {
   contact_group_members: 'groups',
   help_alerts: 'help',
   help_people: 'help',
+  help_photos: 'helpPhoto',
   last_seats: 'seats',
   place_deals: 'deals',
   contact_groups: 'groups',

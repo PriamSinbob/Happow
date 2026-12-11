@@ -41,13 +41,14 @@ One app with a switch between a finding face and a hosting face (adding and mana
 - **Groups are plain lists in the account,** made by hand from users and email addresses: any size, tagged. No checks by email domain: invitations must reach anyone, private addresses included. It is not a corporate tool.
 - **Collecting addresses:** an event or group can have a shared address that adds everyone who replies to the list, with each person's consent (they agree to be added when they reply).
 - **Private group events matter for students:** a party shared with a whole class or dorm, so they can see what is on, choose where and when to go, chain several and keep track.
-- **A profile is a name only.** No photo and no personal details, so attention stays on the event, not on looks.
+- **A profile is a name only.** No photo and no personal details, so attention stays on the event, not on looks. The one exception is the help photo below, which is not part of the profile.
 - **Where inside a building** must be quick to read, for parties too, where people move between floors and cannot find the flat: a simple drawing of the building with the floor marked, left or right of the stairs or lift, and the flat number. Dozens of events in one house must not pile up unreadably on one pin.
 
 ## Responsibility and safety
 
 - **The organiser is responsible for their event,** never Happow. A forwarded invitation is the forwarder's doing. (Happow still acts on reports about content, as EU law requires: the report button and moderation already do that.)
 - **A help button** alerts a list of app users the person chose in advance: a push notification and a blinking dot on their maps, shown to no one else. Pranks stay among close friends and limit themselves. Nothing is sent to an event's other guests: in a big venue that would cause panic. To settle when built: how the emergency number 112 comes first, how the alert ends, how long the location is shared.
+- **A help photo** (Dec 11, 2026): one selfie on the day, so the help list can recognise the person by today's look and outfit. General looks only: shrunk small on the phone (better photos are on friends' and family's phones anyway), taken with the camera, not picked from the gallery, on the phone. The help list sees it only while that person's alert is on and for a while after it ends (`help.photo.afterEndHours`); nobody else ever does. It is deleted a day after it was taken (`help.photo.keepHours`), never while it may still be shown. The phone app reminds before an event the person is going to, and on arrival.
 
 ## Features: how they arrive
 

@@ -366,7 +366,16 @@
     "emergencyNumber": "112",
     "endAfterMinutes": 60,
     "updateSeconds": 30,
-    "startsPerHour": 10
+    "startsPerHour": 10,
+    "photo": {
+      "maxEdge": 640,
+      "quality": 0.7,
+      "maxBytes": 150000,
+      "keepHours": 24,
+      "afterEndHours": 12,
+      "remindBeforeMinutes": 60,
+      "perHour": 20
+    }
   },
   "lastSeats": { "aheadHours": 12, "maxSeats": 500, "cacheSeconds": 60 },
   "chains": { "maxStops": 12, "maxPerAccount": 50, "nameMaxChars": 60 },

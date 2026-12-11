@@ -17,11 +17,29 @@ export function fitWithin(width: number, height: number, max: number) {
 export interface ShrunkPhoto {
   /** Base64, no data: prefix. */
   data: string;
-  mediaType: 'image/jpeg';
+  mediaType: 'image/jpeg' | 'image/webp';
 }
 
 export async function shrinkPhoto(file: Blob): Promise<ShrunkPhoto> {
   const { maxEdge, jpegQuality } = config.app.extraction.photo;
+  return shrinkTo(file, maxEdge, 'image/jpeg', jpegQuality);
+}
+
+/**
+ * The help photo (`help.photo`): general looks only, as small as it can be. WebP where the
+ * browser makes it (it gives JPEG otherwise, and says so in the blob's type).
+ */
+export async function shrinkHelpPhoto(file: Blob): Promise<ShrunkPhoto> {
+  const { maxEdge, quality } = config.app.help.photo;
+  return shrinkTo(file, maxEdge, 'image/webp', quality);
+}
+
+async function shrinkTo(
+  file: Blob,
+  maxEdge: number,
+  type: ShrunkPhoto['mediaType'],
+  quality: number,
+): Promise<ShrunkPhoto> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   const { width, height } = fitWithin(bitmap.width, bitmap.height, maxEdge);
   const canvas = document.createElement('canvas');
@@ -32,11 +50,7 @@ export async function shrinkPhoto(file: Blob): Promise<ShrunkPhoto> {
   ctx.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
   const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error('encode failed'))),
-      'image/jpeg',
-      jpegQuality,
-    ),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode failed'))), type, quality),
   );
   const url = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
@@ -44,7 +58,10 @@ export async function shrinkPhoto(file: Blob): Promise<ShrunkPhoto> {
     reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(blob);
   });
-  return { data: url.slice(url.indexOf(',') + 1), mediaType: 'image/jpeg' };
+  return {
+    data: url.slice(url.indexOf(',') + 1),
+    mediaType: blob.type === 'image/webp' ? 'image/webp' : 'image/jpeg',
+  };
 }
 
 /**
