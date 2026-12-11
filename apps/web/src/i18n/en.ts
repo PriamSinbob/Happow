@@ -1194,6 +1194,11 @@ export const en = {
   'native.reminder.blocked':
     "Notifications are off for Happow. Allow them in the phone's settings, or add the event to your calendar.",
   'native.reminder.settings': 'Open settings',
+  'native.reminder.note':
+    'Starts at {time}. The reminder comes on the minute and says the real time left.',
+  'native.reminder.exact':
+    'To ring on the minute, Happow needs "Alarms & reminders" allowed. Without it, Android may bring reminders up to 10 minutes early (never late).',
+  'native.reminder.exactAllow': 'Allow on-time reminders',
 } as const;
 
 export type MessageKey = keyof typeof en;

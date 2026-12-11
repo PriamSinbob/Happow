@@ -1237,4 +1237,9 @@ export const pl: Record<MessageKey, string> = {
   'native.reminder.blocked':
     'Powiadomienia Happow są wyłączone. Włącz je w ustawieniach telefonu albo dodaj wydarzenie do kalendarza.',
   'native.reminder.settings': 'Otwórz ustawienia',
+  'native.reminder.note':
+    'Zaczyna się o {time}. Przypomnienie przyjdzie co do minuty i poda, ile naprawdę zostało.',
+  'native.reminder.exact':
+    'Aby przypominać co do minuty, Happow potrzebuje zgody „Alarmy i przypomnienia”. Bez niej Android może pokazać przypomnienie do 10 minut wcześniej (nigdy później).',
+  'native.reminder.exactAllow': 'Zezwól na przypomnienia na czas',
 };
