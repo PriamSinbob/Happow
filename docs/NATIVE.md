@@ -23,6 +23,8 @@ The phone does real work in Happow: it builds the map from the area snapshot, wo
 
 The cost is that the logic exists twice, in TypeScript here (server, web, embeds) and in Kotlin there. Hold the two together with shared test cases: inputs and expected outputs written as JSON in this repository, run by the tests on both sides.
 
+The cases live in `packages/core/test/cases/`: `define.ts` lists the inputs for each function, `pnpm core:cases` runs this code on them and writes `core.json`, and a test here fails when `core.json` no longer says what the code does. The Android app copies `core.json` with its sync script and runs every case against its Kotlin port. A change to a covered function is a change to `core.json`, which the apps then follow; a new function the apps port gets its inputs in `define.ts`.
+
 Alternatives considered:
 
 - **Two separate native apps** (Kotlin and Swift): the most native, but every piece of logic written three times.
