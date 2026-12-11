@@ -1,10 +1,25 @@
 import { useEffect, useState } from 'react';
-import type { HelpAlertRow, HelpPersonRow, LatLng } from '@happow/core';
+import type {
+  HelpAlertRow,
+  HelpPersonRow,
+  HelpPhotoRow,
+  HelpPhotoShownRow,
+  LatLng,
+} from '@happow/core';
 import { config, region } from '../config';
 import { loadContacts, type Contact } from '../contacts';
 import { errorText } from '../errors';
 import { formatTime } from '../format';
-import { endHelp, loadHelpPeople, saveHelpPeople, startHelp } from '../help';
+import {
+  deleteHelpPhoto,
+  endHelp,
+  helpPhotoUrl,
+  loadHelpPeople,
+  loadHelpPhoto,
+  saveHelpPeople,
+  saveHelpPhoto,
+  startHelp,
+} from '../help';
 import { useI18n } from '../i18n';
 import { Icon } from './Icons';
 import { Sheet } from './Sheet';
@@ -87,6 +102,151 @@ export function HelpPeople({ onChange }: { onChange?: (people: HelpPersonRow[]) 
         </button>
       )}
     </div>
+  );
+}
+
+/**
+ * Settings: one selfie for the help list (owner decision, Dec 11 2026), so they can recognise you
+ * by today's look. General looks only, shrunk small on the device; seen by the list only while
+ * your alert is on and `help.photo.afterEndHours` after it; deleted `help.photo.keepHours` after
+ * it was taken.
+ */
+export function HelpPhoto() {
+  const { t, lang } = useI18n();
+  const [photo, setPhoto] = useState<HelpPhotoRow | null | undefined>(undefined);
+  const [url, setUrl] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    loadHelpPhoto().then(
+      (p) => live && setPhoto(p),
+      () => live && setPhoto(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  // Your own photo, shown small: read again whenever a new one is taken.
+  useEffect(() => {
+    if (!photo) return setUrl(null);
+    let live = true;
+    let made: string | null = null;
+    void helpPhotoUrl('me').then(
+      (u) => {
+        made = u;
+        if (live) setUrl(u);
+        else URL.revokeObjectURL(u);
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [photo]);
+  const take = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    try {
+      setPhoto(await saveHelpPhoto(file));
+    } catch (err) {
+      setError(errorText(t, err, lang));
+    }
+    setBusy(false);
+  };
+  const remove = async () => {
+    setError(null);
+    try {
+      await deleteHelpPhoto();
+      setPhoto(null);
+    } catch (err) {
+      setError(errorText(t, err, lang));
+    }
+  };
+  const p = cfg.photo;
+  return (
+    <div className="help-photo">
+      <p className="muted">
+        {t('help.photo.hint', { after: String(p.afterEndHours), keep: String(p.keepHours) })}
+      </p>
+      {photo && (
+        <div className="help-photo__mine">
+          {url && <img className="help-photo__img" src={url} alt={t('help.photo.title')} />}
+          <p className="muted">
+            {t('help.photo.taken', {
+              time: formatTime(photo.takenAt, region.timezone, lang),
+              until: formatTime(photo.keptUntil, region.timezone, lang),
+            })}
+          </p>
+        </div>
+      )}
+      {error && (
+        <p className="field__error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="help-photo__actions">
+        <label className={`btn${photo ? '' : ' btn--primary'}`} aria-disabled={busy}>
+          <Icon name="camera" size={18} />
+          {t(photo ? 'help.photo.retake' : 'help.photo.take')}
+          {/* The front camera on phones: today's look, not an old picture. */}
+          <input
+            type="file"
+            accept="image/*"
+            capture="user"
+            hidden
+            disabled={busy}
+            onChange={(e) => {
+              void take(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+        </label>
+        {photo && (
+          <button type="button" className="btn" onClick={() => void remove()}>
+            {t('help.photo.delete')}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Someone's help photo, opened from the watch bar. */
+function HelpPhotoSheet({ shown, onClose }: { shown: HelpPhotoShownRow; onClose: () => void }) {
+  const { t, lang } = useI18n();
+  const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    let made: string | null = null;
+    helpPhotoUrl(shown.id).then(
+      (u) => {
+        made = u;
+        if (live) setUrl(u);
+        else URL.revokeObjectURL(u);
+      },
+      () => live && setFailed(true),
+    );
+    return () => {
+      live = false;
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [shown.id]);
+  const name = shown.name ?? '?';
+  return (
+    <Sheet title={t('help.photo.of', { name })} onClose={onClose}>
+      {url ? (
+        <img className="help-photo__big" src={url} alt={t('help.photo.of', { name })} />
+      ) : (
+        <p className="muted">{failed ? t('event.notFound') : t('event.loading')}</p>
+      )}
+      <p className="muted">
+        {t('help.photo.takenAt', { time: formatTime(shown.takenAt, region.timezone, lang) })}
+      </p>
+    </Sheet>
   );
 }
 
@@ -176,15 +336,31 @@ export function HelpActiveBar({ endsAt }: { endsAt: string }) {
 /** Someone on whose list you are asked for help: who, since when, and where on the map. */
 export function HelpWatchBar({
   alerts,
+  photos = [],
   onShow,
 }: {
   alerts: readonly HelpAlertRow[];
+  /** Help photos you may see: with an alert, and a while after it ended. */
+  photos?: readonly HelpPhotoShownRow[];
   onShow: (at: LatLng) => void;
 }) {
   const { t, lang } = useI18n();
-  if (!alerts.length) return null;
+  const [open, setOpen] = useState<HelpPhotoShownRow | null>(null);
+  const photoOf = (id: string) => photos.find((p) => p.id === id);
+  // After "I'm safe" (or the end), the photo stays a while: a quiet row of its own.
+  const after = photos.filter((p) => !alerts.some((a) => a.id === p.id));
+  if (!alerts.length && !after.length) return null;
+  const photoButton = (p: HelpPhotoShownRow | undefined) =>
+    p && (
+      <button type="button" className="btn" onClick={() => setOpen(p)}>
+        {t('help.photo.show')}
+      </button>
+    );
   return (
-    <div className="help-bar help-bar--watch" role="alert">
+    <div
+      className={`help-bar help-bar--watch${alerts.length ? '' : ' help-bar--after'}`}
+      role="alert"
+    >
       {alerts.map((a) => (
         <div key={a.id} className="help-bar__row">
           <span className="help-bar__dot" aria-hidden />
@@ -205,8 +381,21 @@ export function HelpWatchBar({
           ) : (
             <span className="muted">{t('help.noLocation')}</span>
           )}
+          {photoButton(photoOf(a.id))}
         </div>
       ))}
+      {after.map((p) => (
+        <div key={p.id} className="help-bar__row">
+          <span>
+            {t('help.photo.after', {
+              name: p.name ?? '?',
+              time: formatTime(p.until, region.timezone, lang),
+            })}
+          </span>
+          {photoButton(p)}
+        </div>
+      ))}
+      {open && <HelpPhotoSheet shown={open} onClose={() => setOpen(null)} />}
     </div>
   );
 }

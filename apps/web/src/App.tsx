@@ -557,7 +557,8 @@ export function App() {
   }, [helpOn]);
   const helpActive = useHelpActive();
   useHelpLocation(helpActive);
-  const helpAlerts = useHelpWatch(helpOn);
+  const helpWatch = useHelpWatch(helpOn);
+  const helpAlerts = helpWatch.alerts;
   const helpDots = useMemo(
     () =>
       helpAlerts.flatMap((a) =>
@@ -1408,6 +1409,7 @@ export function App() {
         {helpActive && <HelpActiveBar endsAt={helpActive} />}
         <HelpWatchBar
           alerts={helpAlerts}
+          photos={helpWatch.photos}
           onShow={(p) => {
             clearCards();
             setView('map');

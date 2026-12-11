@@ -160,6 +160,8 @@ export async function sendDueNotices(
   // Help alerts that ran out (PLAN.md step 12): their location goes even if nobody looked.
   try {
     await db.rpc('help_purge', {});
+    // Help photos past their time (24 h by default), even when nobody looks.
+    await db.rpc('help_photo_purge', {});
   } catch (err) {
     console.error(JSON.stringify({ help: 'purge', error: String(err) }));
   }

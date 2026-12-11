@@ -108,6 +108,24 @@ export interface HelpPersonRow {
   name: string | null;
 }
 
+/** Your help photo's times (GET/POST /api/help/photo); the image is fetched on its own. */
+export interface HelpPhotoRow {
+  takenAt: string;
+  keptUntil: string;
+}
+
+/**
+ * A help photo you may see now (GET /api/help/watch `photos`): from someone who has you on their
+ * help list, while their alert is on and `help.photo.afterEndHours` after it. The image is
+ * `GET /api/help/photo/:id`.
+ */
+export interface HelpPhotoShownRow {
+  id: string;
+  name: string | null;
+  takenAt: string;
+  until: string;
+}
+
 /** An alert on now from someone who has you on their help list (GET /api/help/watch). */
 export interface HelpAlertRow {
   id: string;
