@@ -157,7 +157,9 @@ describe('code requests', () => {
     // Midday in the region: a code made minutes ago is the same day there, whenever this runs.
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-10T11:00:00Z'));
-    onTestFinished(() => vi.useRealTimers());
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     serve('admin', (url) =>
       url === '/api/admin/code-requests'
         ? json([
