@@ -1206,4 +1206,13 @@ export const pl: Record<MessageKey, string> = {
   'help.noLocation': 'Jeszcze bez lokalizacji',
   'help.dot': '{name} prosi tu o pomoc',
   'error.no_helpers': 'Najpierw wybierz w ustawieniach osoby do zaalarmowania.',
+  'app.outdated': 'Ta wersja Happow jest za stara. Zaktualizuj ją.',
+  'native.arrival.title': 'Na miejscu',
+  'native.arrival.hint':
+    'Proponuj „Jestem tu”, gdy dotrzesz na wydarzenie, na które idziesz albo zapisane na dziś, także przy zamkniętej aplikacji. Wymaga lokalizacji przez cały czas, sprawdza tylko, czy jesteś w jednym z tych miejsc, i nic nie wysyła, dopóki nie stukniesz.',
+  'native.arrival.allow': 'Zezwól na lokalizację przez cały czas',
+  'native.arrival.denied':
+    'Lokalizacja przez cały czas jest wyłączona, więc przybycie widać tylko przy otwartej aplikacji w pobliżu.',
+  'native.widget.now': 'Wydarzenia trwające teraz w Twoim zasięgu',
+  'native.widget.plans': 'Twoje najbliższe zapisane wydarzenia i te, na które idziesz',
 };

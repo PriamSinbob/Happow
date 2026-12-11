@@ -1162,6 +1162,16 @@ export const en = {
   'help.noLocation': 'No location yet',
   'help.dot': '{name} asked for help here',
   'error.no_helpers': 'Choose the people to alert in settings first.',
+  // Said only by the native apps (docs/NATIVE.md); kept here so both apps share the wording.
+  'app.outdated': 'This version of Happow is too old. Please update it.',
+  'native.arrival.title': 'Arrival',
+  'native.arrival.hint':
+    'Offer "I\'m here" when you reach an event you are going to or saved for today, even with the app closed. It needs location all the time, checks only whether you are at one of those places, and sends nothing until you tap.',
+  'native.arrival.allow': 'Allow location all the time',
+  'native.arrival.denied':
+    'Location all the time is off, so arrival shows only while the app is open nearby.',
+  'native.widget.now': 'Events on now within your reach',
+  'native.widget.plans': 'Your next saved events and the ones you are going to',
 } as const;
 
 export type MessageKey = keyof typeof en;
