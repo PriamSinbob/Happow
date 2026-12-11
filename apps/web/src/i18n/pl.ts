@@ -1215,4 +1215,5 @@ export const pl: Record<MessageKey, string> = {
     'Lokalizacja przez cały czas jest wyłączona, więc przybycie widać tylko przy otwartej aplikacji w pobliżu.',
   'native.widget.now': 'Wydarzenia trwające teraz w Twoim zasięgu',
   'native.widget.plans': 'Twoje najbliższe zapisane wydarzenia i te, na które idziesz',
+  'native.widget.help': 'Przycisk pomocy: najpierw numer alarmowy, potem alarm do Twoich osób',
 };

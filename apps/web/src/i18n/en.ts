@@ -1172,6 +1172,7 @@ export const en = {
     'Location all the time is off, so arrival shows only while the app is open nearby.',
   'native.widget.now': 'Events on now within your reach',
   'native.widget.plans': 'Your next saved events and the ones you are going to',
+  'native.widget.help': 'The help button: the emergency number first, then an alert to your people',
 } as const;
 
 export type MessageKey = keyof typeof en;
