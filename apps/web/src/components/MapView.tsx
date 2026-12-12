@@ -26,7 +26,8 @@ import {
   PLACE_SOURCE,
 } from '../pinLayers';
 import type { OpenPlace, UnknownPlace } from '../places';
-import { pinFeatures, type PinMode } from '../pins';
+import { clusterCell, pinFeatures, splitZoom, type PinMode } from '../pins';
+import { FEET_PATH } from '../pinSprites';
 import {
   addDragRing,
   addReachCircle,
@@ -87,6 +88,8 @@ interface Props {
   onCity: () => void;
   /** The reach is pinned to a point on the map ("plan from here"), not following the user. */
   pinned: boolean;
+  /** The person's position is known: the footprints stand at `center` (or at the pinned spot). */
+  located: boolean;
   /** Keep the region's own `defaultZoom` (a country-wide region before a position is known). */
   coarse?: boolean;
   /** Long-press on the map: plan from that spot. */
@@ -140,9 +143,6 @@ export interface MarkerItem {
   label: string | null;
 }
 
-/** Spots closer than this on screen merge into one bubble. */
-const CLUSTER_PX = 48;
-
 /**
  * Groups events by exact spot, then merges spots falling into the same CLUSTER_PX grid square of
  * the Web Mercator world at this zoom. A grid (not distance) keeps groups stable while panning.
@@ -167,7 +167,6 @@ function groupMarkers(
         label: ev.venue?.name ?? null,
       });
   }
-  const world = 512 * 2 ** zoom;
   const cells = new Map<string, MarkerItem[]>();
   const out: MarkerItem[] = [];
   for (const place of places.values()) {
@@ -175,8 +174,7 @@ function groupMarkers(
       out.push(place);
       continue;
     }
-    const c = maplibregl.MercatorCoordinate.fromLngLat(place.point);
-    const cell = `${Math.floor((c.x * world) / CLUSTER_PX)}:${Math.floor((c.y * world) / CLUSTER_PX)}`;
+    const cell = clusterCell(place.point, zoom);
     cells.set(cell, [...(cells.get(cell) ?? []), place]);
   }
   for (const [cell, group] of cells) {
@@ -505,11 +503,28 @@ export function MapView(props: Props) {
         const key = hit.properties.key as string;
         const group = groupsRef.current.find((g) => g.key === key);
         if (!group) return;
+        const ids = group.events.map((ev) => ev.id);
         if (group.kind === 'cluster') {
-          m.easeTo({ center: group.point, zoom: Math.min(m.getZoom() + 2, config.map.maxZoom) });
+          // One move to where every spot shows, kept on screen; spots that never part: the list.
+          const points = group.events.map((ev) => ev.point);
+          const split = splitZoom(points, Math.round(m.getZoom()), config.map.maxZoom);
+          if (split === null) {
+            latest.current.onSelectPlace(ids);
+            return;
+          }
+          const bounds = points.reduce(
+            (b, p) => b.extend([p.lng, p.lat]),
+            new maplibregl.LngLatBounds(
+              [points[0]!.lng, points[0]!.lat],
+              [points[0]!.lng, points[0]!.lat],
+            ),
+          );
+          const fit = m.cameraForBounds(bounds, { padding: 48 })?.zoom ?? split;
+          const zoom =
+            split <= fit ? split : Math.max(Math.round(m.getZoom()) + 1, Math.floor(fit));
+          m.easeTo({ center: bounds.getCenter(), zoom });
           return;
         }
-        const ids = group.events.map((ev) => ev.id);
         if (ids.length === 1) latest.current.onSelect(ids[0]!);
         else latest.current.onSelectPlace(ids);
         return;
@@ -643,21 +658,22 @@ export function MapView(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.focus?.seq]);
 
-  // A pinned search point gets its own marker, so it's clear what distances count from.
+  // Where distances count from: footprints at the person, or at the spot a long-press held. One
+  // mark only, never a dot or a pin, so it can't be taken for an event; taps go through it.
+  const showMe = props.pinned || props.located;
   useEffect(() => {
     const m = map.current;
-    if (!m || !props.pinned) return;
+    if (!m || !showMe) return;
     const el = document.createElement('div');
-    el.className = 'point-pin';
+    el.className = 'me-mark';
     el.setAttribute('role', 'img');
-    el.setAttribute('aria-label', t('point.label'));
-    const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
-      .setLngLat(props.center)
-      .addTo(m);
+    el.setAttribute('aria-label', t(props.pinned ? 'point.label' : 'map.me'));
+    el.innerHTML = `<svg viewBox="-1 -1 26 26" aria-hidden="true"><path class="me-mark__edge" d="${FEET_PATH}"/><path class="me-mark__ink" d="${FEET_PATH}"/></svg>`;
+    const marker = new maplibregl.Marker({ element: el }).setLngLat(props.center).addTo(m);
     return () => {
       marker.remove();
     };
-  }, [props.pinned, props.center.lat, props.center.lng, t]);
+  }, [showMe, props.pinned, props.center.lat, props.center.lng, t]);
 
   // Help alerts (PLAN.md step 12): a blinking dot where each person last was.
   const helpKey = (props.helpDots ?? []).map((d) => `${d.id}@${d.lat},${d.lng}`).join('|');

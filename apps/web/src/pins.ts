@@ -180,3 +180,29 @@ export function pinFeatures(
     }),
   };
 }
+
+/** Spots closer than this on screen merge into one bubble (MapView `groupMarkers`). */
+export const CLUSTER_PX = 48;
+
+/** The CLUSTER_PX square of the Web Mercator world a point falls in at this zoom. */
+export function clusterCell(p: LatLng, zoom: number): string {
+  const world = 512 * 2 ** zoom;
+  const x = (180 + p.lng) / 360;
+  const y =
+    (180 - (180 / Math.PI) * Math.log(Math.tan(Math.PI / 4 + (p.lat * Math.PI) / 360))) / 360;
+  return `${Math.floor((x * world) / CLUSTER_PX)}:${Math.floor((y * world) / CLUSTER_PX)}`;
+}
+
+/**
+ * A tapped bubble opens in one move: the first whole zoom above `from` at which each of its
+ * spots has a square of its own, so every pin shows. Null when they stay merged up to `max`
+ * (one building, a few metres apart): the bubble then lists its events at once.
+ */
+export function splitZoom(points: readonly LatLng[], from: number, max: number): number | null {
+  const spots = new Map(points.map((p) => [`${p.lat.toFixed(5)},${p.lng.toFixed(5)}`, p]));
+  for (let z = Math.floor(from) + 1; z <= max; z++) {
+    const cells = new Set([...spots.values()].map((p) => clusterCell(p, z)));
+    if (cells.size === spots.size) return z;
+  }
+  return null;
+}
