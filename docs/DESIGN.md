@@ -32,7 +32,7 @@ An event with an update not seen yet (the organiser's post, a new time, a cancel
 
 The ring is full at 2 h or more and shrinks in 10-minute steps (minimum 8 %); dotted means no fixed end. A dashed outline means you would arrive late or after closing. Age badges sit top right. Live draws over soon over later. Every loaded event is a pin, in the reach or beyond it. The selected pin never merges into a count bubble, and a selected later dot grows into a 26 px glyph pin. A tapped count bubble opens in one move, to the zoom where each of its spots has its own pin (kept on screen); spots that never part (one building) list their events at once.
 
-Where distances count from is two bare footprints mid-step (ink, a paper edge, 36 px), never a dot or a pin, so it is never taken for an event and taps pass through it. They stand at the person, and a long-press moves them to that spot until locate.
+Where distances count from is two bare footprints mid-step (ink, a paper edge, 24 px, smaller than a live pin), never a dot or a pin, so it is never taken for an event and taps pass through it. They stand at the person, and a long-press moves them to that spot until locate.
 
 ## Open places
 
