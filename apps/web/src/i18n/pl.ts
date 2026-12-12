@@ -1242,4 +1242,7 @@ export const pl: Record<MessageKey, string> = {
   'native.reminder.exact':
     'Aby przypominać co do minuty, Happow potrzebuje zgody „Alarmy i przypomnienia”. Bez niej Android może pokazać przypomnienie do 10 minut wcześniej (nigdy później).',
   'native.reminder.exactAllow': 'Zezwól na przypomnienia na czas',
+  'native.reminder.default': 'Przypomnienie proponowane najpierw',
+  'native.reminder.defaultLast': 'Ostatnio wybrane',
+  'native.rail.nudge': 'Przeciągnij, by ustawić, jak daleko pójdziesz',
 };

@@ -1199,6 +1199,9 @@ export const en = {
   'native.reminder.exact':
     'To ring on the minute, Happow needs "Alarms & reminders" allowed. Without it, Android may bring reminders up to 10 minutes early (never late).',
   'native.reminder.exactAllow': 'Allow on-time reminders',
+  'native.reminder.default': 'Reminder offered first',
+  'native.reminder.defaultLast': 'The last one chosen',
+  'native.rail.nudge': 'Drag to set how far you will go',
 } as const;
 
 export type MessageKey = keyof typeof en;

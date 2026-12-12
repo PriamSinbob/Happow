@@ -36,7 +36,7 @@ Everything not built yet, one line each: what, and why or what it waits for. Lau
 - **Push for events saved without an account:** update notices reach devices through a reminder, "I'm going", an accepted invitation or a synced account; a plain bookmark on a signed-out device shows the red "!" in the app but gets no push.
 - **An inbox of past updates:** an unseen update is announced once over the map and marked on pins and rows; there is no list of earlier ones outside the event's card.
 - **"New since last open" bloom** on pins: moved to the native app.
-- **First-launch nudge on the reach rail.**
+- **First-launch nudge on the reach rail:** built in the native app (`native.rail.nudge`), shown once until the rail is first dragged.
 - **Automatic check-in:** "I'm here" is a tap today; later, with location permission, two fixes at the place about 15 minutes apart could confirm the person stayed (compared on the phone, only the result sent).
 - **A "see more of" questionnaire** in settings: an option from PURPOSE.md; it may highlight, never reorder or hide.
 - **Mystery walk:** parked by the owner until the end.
@@ -65,7 +65,7 @@ Everything not built yet, one line each: what, and why or what it waits for. Lau
 ## Notifications
 
 - **Email channel** (alerts, invitations, claim codes): waits for the domain and sender (`email.provider: "none"`).
-- **Default reminder lead in settings:** today the last lead chosen comes first.
+- **Default reminder lead in settings:** built in the native app (`native.reminder.default`): a fixed lead, or the last one chosen as before. The web still offers the last one chosen first.
 - **Native push** replaces web push in the native app.
 - **Ruled out:** email reminders (events go into the phone calendar instead); walk time in notification text (would store location on the server); pushes for anonymous bookmarks (the server doesn't know them).
 
