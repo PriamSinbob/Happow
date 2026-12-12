@@ -10,6 +10,7 @@ import { config, region } from '../config';
 import { loadContacts, type Contact } from '../contacts';
 import { errorText } from '../errors';
 import { formatTime } from '../format';
+import { storage } from '../storage';
 import {
   deleteHelpPhoto,
   endHelp,
@@ -333,6 +334,18 @@ export function HelpActiveBar({ endsAt }: { endsAt: string }) {
   );
 }
 
+const HIDDEN = 'helpPhotoHidden';
+
+/** The ended alerts' photo rows this device hid. */
+function readHidden(): string[] {
+  try {
+    const v: unknown = JSON.parse(storage.get(HIDDEN) ?? '[]');
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Someone on whose list you are asked for help: who, since when, and where on the map. */
 export function HelpWatchBar({
   alerts,
@@ -346,9 +359,17 @@ export function HelpWatchBar({
 }) {
   const { t, lang } = useI18n();
   const [open, setOpen] = useState<HelpPhotoShownRow | null>(null);
+  const [hidden, setHidden] = useState<string[]>(() => readHidden());
   const photoOf = (id: string) => photos.find((p) => p.id === id);
-  // After "I'm safe" (or the end), the photo stays a while: a quiet row of its own.
-  const after = photos.filter((p) => !alerts.some((a) => a.id === p.id));
+  // After "I'm safe" (or the end), the photo stays a while: a quiet row of its own, which this
+  // device may hide. An alert that is on can't be hidden.
+  const after = photos.filter((p) => !alerts.some((a) => a.id === p.id) && !hidden.includes(p.id));
+  const hide = (id: string) => {
+    // Only ids still shown are kept, so the list never grows past the photos there are.
+    const next = [...hidden.filter((h) => photos.some((p) => p.id === h)), id];
+    storage.set(HIDDEN, JSON.stringify(next));
+    setHidden(next);
+  };
   if (!alerts.length && !after.length) return null;
   const photoButton = (p: HelpPhotoShownRow | undefined) =>
     p && (
@@ -393,6 +414,14 @@ export function HelpWatchBar({
             })}
           </span>
           {photoButton(p)}
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={t('help.photo.hide')}
+            onClick={() => hide(p.id)}
+          >
+            <Icon name="close" />
+          </button>
         </div>
       ))}
       {open && <HelpPhotoSheet shown={open} onClose={() => setOpen(null)} />}

@@ -1215,6 +1215,7 @@ export const pl: Record<MessageKey, string> = {
   'help.photo.delete': 'Usuń',
   'help.photo.show': 'Zdjęcie',
   'help.photo.of': 'Zdjęcie: {name}',
+  'help.photo.hide': 'Ukryj to powiadomienie',
   'help.photo.after': '{name}: alarm zakończony · zdjęcie do {time}',
   'help.photo.remind': 'Wychodzisz? Szybkie selfie',
   'help.photo.remindText': 'Żeby osoby z Twojej listy pomocy wiedziały, jak dziś wyglądasz.',

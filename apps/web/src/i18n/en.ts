@@ -1171,6 +1171,7 @@ export const en = {
   'help.photo.delete': 'Delete',
   'help.photo.show': 'Photo',
   'help.photo.of': "{name}'s photo",
+  'help.photo.hide': 'Hide this notice',
   'help.photo.after': "{name}'s alert has ended · photo until {time}",
   'help.photo.remind': 'Going out? A quick selfie',
   'help.photo.remindText': 'So the people on your help list know how you look today.',
