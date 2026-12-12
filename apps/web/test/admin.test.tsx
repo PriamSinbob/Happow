@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { afterDay, entitlementsFor } from '@happow/core';
 import { AccountProvider, type Me } from '../src/account';
 import type { CodeRequest, Grant, ReadyEmail, SourceCandidate } from '../src/admin';
@@ -154,6 +154,12 @@ describe('the staff screen', () => {
 
 describe('code requests', () => {
   it('lists requests with language, age, account and when a code was made', async () => {
+    // Midday in the region: a code made minutes ago is the same day there, whenever this runs.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T11:00:00Z'));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     serve('admin', (url) =>
       url === '/api/admin/code-requests'
         ? json([
