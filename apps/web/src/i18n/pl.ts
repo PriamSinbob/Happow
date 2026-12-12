@@ -5,6 +5,7 @@ export const pl: Record<MessageKey, string> = {
   'view.list': 'Lista',
   'radius.label': 'Promień',
   'point.back': 'Wróć do mojej lokalizacji',
+  'map.me': 'Tu jesteś',
   'point.label': 'Punkt wyszukiwania: odległości liczone od tego miejsca',
   'summary.error': 'Nie udało się pobrać wydarzeń. Pokazujemy to, co mamy.',
   'list.empty.title': 'Nic w promieniu {radius}',

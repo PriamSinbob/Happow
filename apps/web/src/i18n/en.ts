@@ -3,6 +3,7 @@ export const en = {
   'view.list': 'List',
   'radius.label': 'Radius',
   'point.back': 'Back to my location',
+  'map.me': 'You are here',
   'point.label': 'Search point: distances count from here',
   'summary.error': 'Could not load events. Showing what we have.',
   'list.empty.title': 'Nothing within {radius}',

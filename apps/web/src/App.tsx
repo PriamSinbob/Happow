@@ -882,6 +882,7 @@ export function App() {
             previewRadiusM={previewRadius}
             onCity={() => setRadius(maxM)}
             pinned={point !== null}
+            located={location.status === 'ok'}
             // Country-wide region, no position yet: the coarse map, not a reach around its centre.
             coarse={region.fallback && point === null && location.status !== 'ok'}
             onSetPoint={(p) => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NearbyEvent } from '@happow/core';
-import { pinFeatures, type PinGroup } from '../src/pins';
+import { pinFeatures, splitZoom, type PinGroup } from '../src/pins';
 
 const center = { lat: 51.11, lng: 17.03 };
 const now = new Date('2026-10-24T17:00:00Z');
@@ -101,5 +101,21 @@ describe('pin sprites', () => {
     }
     expect(spriteIds()).toContain('ring-12');
     expect(spriteIds()).toContain('ring-dotted');
+  });
+});
+
+describe('splitZoom', () => {
+  const a = { lat: 51.1079, lng: 17.0385 };
+  const b = { lat: 51.1093, lng: 17.0402 };
+  const near = { lat: 51.10791, lng: 17.03851 };
+
+  it('opens a bubble in one move: the first zoom where each spot has its own square', () => {
+    expect(splitZoom([a, b], 12, 19)).toBe(14);
+    // Two events at one spot are one spot.
+    expect(splitZoom([a, a, b], 12, 19)).toBe(14);
+  });
+
+  it('gives null for spots that stay merged up to the last zoom (the bubble lists them)', () => {
+    expect(splitZoom([a, near], 14, 18)).toBeNull();
   });
 });
